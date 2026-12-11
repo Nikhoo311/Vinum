@@ -248,3 +248,112 @@ ion-col,
     }
   }
 }
+
+// ── Accord mets-vin ──────────────────────────────────────
+
+.sheet-section p.pairing-custom {
+  margin-bottom: 10px;
+}
+
+.pairing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--mc-border);
+    border-radius: 16px;
+    background: var(--mc-bg-card);
+
+    ion-icon {
+      flex: none;
+      font-size: 22px;
+      color: var(--ion-color-primary);
+    }
+  }
+
+  &__label {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--mc-text-primary);
+  }
+
+  &__quality {
+    flex: none;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ion-color-primary) 18%, var(--mc-bg-card));
+    color: var(--ion-color-primary);
+    font-size: 0.7rem;
+    font-weight: 700;
+
+    &--perfect {
+      background: #dcebe1;
+      color: #2f6b4f;
+    }
+  }
+}
+
+.pairing-avoid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 13px;
+    border: 1px solid var(--mc-border);
+    border-radius: 999px;
+    background: var(--mc-bg-card);
+    color: var(--mc-text-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+}
+
+:host-context(body.dark) {
+  .pairing-list__item ion-icon {
+    color: #e7a9b4;
+  }
+
+  // Pastille « Bien » lisible sur fond sombre.
+  .pairing-list__quality {
+    background: rgba(231, 169, 180, 0.16);
+    color: #f0c4cc;
+  }
+
+  .pairing-list__quality--perfect {
+    background: #1f3a2c;
+    color: #8fd1ae;
+  }
+}
+
+.pairing-secondary {
+  --border-color: var(--mc-border);
+  --color: var(--mc-text-primary);
+}
+
+// Accord mets-vin : les deux actions l'une sous l'autre, en pleine hauteur.
+.sheet-actions--stacked {
+  flex-direction: column;
+  gap: 8px;
+  // La zone sûre suffit : pas de marge en plus en dessous (sinon trop de vide sous les boutons).
+  padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom));
+
+  ion-button {
+    flex: none;
+    min-height: 3rem;
+    font-size: 0.9rem;
+  }
+}

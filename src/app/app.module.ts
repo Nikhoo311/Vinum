@@ -5,7 +5,7 @@ import { RouteReuseStrategy } from '@angular/router';
 import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { getAuth, provideAuth } from '@angular/fire/auth';
 import { initializeFirestore, persistentLocalCache, provideFirestore } from '@angular/fire/firestore';
-import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
+import { IonicModule, IonicRouteStrategy, iosTransitionAnimation } from '@ionic/angular';
 
 import { environment } from '../environments/environment';
 import { AppRoutingModule } from './app-routing.module';
@@ -15,7 +15,12 @@ import { TranslocoRootModule } from './transloco-root.module';
 
 @NgModule({
   declarations: [AppComponent],
-  imports: [BrowserModule, IonicModule.forRoot(), AppRoutingModule, TranslocoRootModule],
+  imports: [
+    BrowserModule,
+    IonicModule.forRoot({ navAnimation: iosTransitionAnimation }),
+    AppRoutingModule,
+    TranslocoRootModule,
+  ],
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideHttpClient(),

@@ -58,6 +58,8 @@ service cloud.firestore {
         && (!('unitPrice' in data) || (data.unitPrice is number && data.unitPrice >= 0 && data.unitPrice <= 1000000))
         && (!('addedAt' in data) || isShortString(data.addedAt, 40))
         && (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5))
+        && (!('pairingFamilies' in data) || (data.pairingFamilies is list && data.pairingFamilies.size() <= 9
+            && data.pairingFamilies.hasOnly(['red_meat', 'poultry', 'fish', 'seafood', 'cheese', 'vegetarian', 'spicy', 'aperitif', 'dessert'])))
         && (!('foodPairing' in data) || (data.foodPairing is list && data.foodPairing.size() <= 50))
         && (!('placements' in data) || (data.placements is list && data.placements.size() <= 240));
     }
@@ -70,9 +72,32 @@ service cloud.firestore {
     function validCatalogueWine(data) {
       return data.keys().hasOnly([
           'name', 'domain', 'region', 'vintage', 'type', 'grapeVariety', 'unitPrice',
-          'description', 'foodPairing', 'rating', 'peakMaturityYear'
+          'description', 'pairingFamilies', 'foodPairing', 'rating', 'peakMaturityYear'
         ])
         && validWineFields(data);
+    }
+
+    function validPairingFeedback(data) {
+      return data.keys().hasOnly(['wineId', 'family', 'verdict', 'createdAt'])
+        && isShortString(data.wineId, 200) && data.wineId.size() > 0
+        && data.family in ['red_meat', 'poultry', 'fish', 'seafood', 'cheese', 'vegetarian', 'spicy', 'aperitif', 'dessert']
+        && data.verdict in ['miss', 'ok', 'great']
+        && isShortString(data.createdAt, 40);
+    }
+
+    function validTasting(data) {
+      return data.keys().hasOnly(['wineId', 'name', 'type', 'vintage', 'region', 'openedAt', 'rating', 'ratedAt', 'remindAt', 'family', 'dishId'])
+        && isShortString(data.wineId, 200) && data.wineId.size() > 0
+        && isShortString(data.name, 200)
+        && data.type in ['red', 'white', 'rose', 'champagne']
+        && (!('vintage' in data) || (data.vintage is number && data.vintage >= 0 && data.vintage <= 3000))
+        && (!('region' in data) || isShortString(data.region, 200))
+        && isShortString(data.openedAt, 40)
+        && (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5))
+        && (!('ratedAt' in data) || isShortString(data.ratedAt, 40))
+        && (!('remindAt' in data) || isShortString(data.remindAt, 40))
+        && (!('family' in data) || data.family in ['red_meat', 'poultry', 'fish', 'seafood', 'cheese', 'vegetarian', 'spicy', 'aperitif', 'dessert'])
+        && (!('dishId' in data) || isShortString(data.dishId, 60));
     }
 
     match /admins/{uid} {
@@ -94,6 +119,21 @@ service cloud.firestore {
       match /catalogue/{wineId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && validWine(uid, request.resource.data);
+      }
+
+      // Historique des dégustations : après création, seules la note et l'heure du rappel (« Plus tard ») changent.
+      match /tastings/{tastingId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validTasting(request.resource.data);
+        allow update: if isOwner(uid) && validTasting(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'ratedAt', 'remindAt']);
+      }
+
+      // Avis sur les accords mets-vin : créés puis seulement lus (ou effacés avec le compte).
+      match /pairings/{pairingId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validPairingFeedback(request.resource.data);
+        allow update: if false;
       }
     }
 
@@ -117,7 +157,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.keys().hasOnly([
           'name', 'domain', 'region', 'vintage', 'type', 'grapeVariety', 'unitPrice', 'description',
-          'foodPairing', 'rating', 'peakMaturityYear', 'ownerId', 'status', 'createdAt'
+          'pairingFamilies', 'foodPairing', 'rating', 'peakMaturityYear', 'ownerId', 'status', 'createdAt'
         ])
         && validWine(request.auth.uid, request.resource.data);
       allow update: if isAdmin()
@@ -130,7 +170,7 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'status', 'moderatedBy', 'moderatedAt', 'rejectionReason',
               'name', 'domain', 'region', 'vintage', 'type', 'grapeVariety', 'unitPrice',
-              'description', 'foodPairing', 'rating', 'peakMaturityYear'
+              'description', 'pairingFamilies', 'foodPairing', 'rating', 'peakMaturityYear'
             ])
             && request.resource.data.diff(resource.data).affectedKeys().hasAll([
               'status', 'moderatedBy', 'moderatedAt'
@@ -165,12 +205,13 @@ service cloud.firestore {
         )
         && request.resource.data.keys().hasOnly([
           'name', 'domain', 'region', 'vintage', 'type', 'grapeVariety', 'unitPrice',
-          'description', 'foodPairing', 'rating', 'peakMaturityYear', 'ownerId', 'status',
+          'description', 'pairingFamilies', 'foodPairing', 'rating', 'peakMaturityYear', 'ownerId', 'status',
           'createdAt', 'moderatedBy', 'moderatedAt', 'rejectionReason'
         ]);
+      // L'auteur retire sa proposition tant qu'elle est en attente, ou après un refus.
       allow delete: if request.auth != null
         && resource.data.ownerId == request.auth.uid
-        && resource.data.status == 'pending';
+        && resource.data.status in ['pending', 'rejected'];
     }
 
     // Par défaut : tout est refusé.

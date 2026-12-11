@@ -1,5 +1,9 @@
-<ion-tabs mode="ios" class="custom-tabs">
-  <ion-tab-bar slot="bottom">
+<ion-tabs
+  mode="ios"
+  class="custom-tabs"
+  (ionTabsWillChange)="onTabsWillChange($event)"
+  (ionTabsDidChange)="onTabsDidChange()">
+  <ion-tab-bar slot="bottom" (ionTabButtonClick)="goToTabRoot($event)">
     <ion-tab-button tab="home">
       <ion-icon name="podium-outline"></ion-icon>
       <ion-label>{{ 'TABS.HOME' | transloco }}</ion-label>

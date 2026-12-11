@@ -12,12 +12,13 @@ import { ProposalStatusCardComponent } from '../components/proposal-status-card/
 import { TopbarBackButtonComponent } from '../components/topbar-back-button/topbar-back-button.component';
 import { WineSheetModalComponent } from '../components/wine-sheet-modal/wine-sheet-modal.component';
 import { createWineForm, emptyWineFormValue, wineDetailsFromForm, wineFormValueFrom } from '../core/forms/wine-form';
+import { translateInAllLangs } from '../core/utils/i18n.util';
 import { CatalogueProposal, CatalogueWineData } from '../core/models/catalogue-wine.model';
 import { UserWine } from '../core/models/wine.model';
 import { AuthService } from '../core/services/auth.service';
 import { CatalogueService } from '../core/services/catalogue.service';
 import { ToastService } from '../core/services/toast.service';
-import { WINE_TYPE_CONFIG, WineType } from '../core/types/WineType';
+import { WINE_TYPE_CONFIG } from '../core/types/WineType';
 import { proposalToUserWine } from '../core/utils/catalogue.util';
 
 type ProposalStatusTab = 'pending' | 'processed';
@@ -128,11 +129,14 @@ export class MyProposalsPage implements OnInit {
     this.selectedProposal = null;
   }
 
+  /** Retire une proposition en attente (elle ne sera pas examinée) ou refusée (elle disparaît de la liste). */
   async cancelProposal(proposal: CatalogueProposal): Promise<void> {
     const alert = await this.alertController.create({
       mode: 'ios',
       header: this.transloco.translate('CATALOGUE.MY_PROPOSALS.CANCEL_TITLE'),
-      message: this.transloco.translate('CATALOGUE.MY_PROPOSALS.CANCEL_CONFIRM'),
+      message: this.transloco.translate(
+        proposal.status === 'rejected' ? 'CATALOGUE.MY_PROPOSALS.CANCEL_CONFIRM_REJECTED' : 'CATALOGUE.MY_PROPOSALS.CANCEL_CONFIRM',
+      ),
       buttons: [
         { text: this.transloco.translate('COMMON.CANCEL'), role: 'cancel' },
         { text: this.transloco.translate('CATALOGUE.MY_PROPOSALS.CANCEL_ACTION'), role: 'destructive' },
@@ -197,14 +201,11 @@ export class MyProposalsPage implements OnInit {
 
   private resetForm(proposal?: CatalogueProposal): void {
     if (proposal) {
-      this.wineForm.reset({ ...wineFormValueFrom(proposalToUserWine(proposal)), quantity: 1 });
+      this.wineForm.reset({ ...wineFormValueFrom(proposalToUserWine(proposal), translateInAllLangs(this.transloco)), quantity: 1 });
       return;
     }
 
-    const defaultPairing = WINE_TYPE_CONFIG[WineType.RED].defaultFoodPairing
-      .map((key) => this.transloco.translate(key))
-      .join(', ');
-    this.wineForm.reset(emptyWineFormValue(defaultPairing));
+    this.wineForm.reset(emptyWineFormValue());
   }
 
   private loadUnseenProposalUpdateIds(): Set<string> {

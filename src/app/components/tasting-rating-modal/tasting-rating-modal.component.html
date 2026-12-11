@@ -1,0 +1,50 @@
+@if (tasting) {
+  <app-custom-modal
+    [isOpen]="isOpen"
+    [initialBreakpoint]="0.75"
+    [breakpoints]="[0, 0.75]"
+    [footerHasBackground]="true"
+    (didDismiss)="close()">
+    <div class="rating-modal">
+      <div class="rating-modal__header">
+        <h2>{{ 'TASTING.MODAL_TITLE' | transloco }}</h2>
+      </div>
+
+      <section class="rating-modal__content">
+        <img class="rating-modal__bottle" [src]="WINE_TYPE_CONFIG[tasting.type].icon" alt="" aria-hidden="true" />
+        <h3>{{ 'TASTING.QUESTION' | transloco: { name: tasting.name } }}</h3>
+        <p>{{ 'TASTING.DESCRIPTION' | transloco }}</p>
+
+        <div class="rating-stars" role="radiogroup" [attr.aria-label]="'WINE_SHEET_MODAL.RATING' | transloco">
+          @for (rating of ratingValues; track rating) {
+            <ion-button
+              class="rating-stars__button"
+              fill="clear"
+              role="radio"
+              [class.rating-stars__button--selected]="selectedRating !== null && selectedRating >= rating - 0.5"
+              [attr.aria-checked]="selectedRating === rating || selectedRating === rating - 0.5"
+              [attr.aria-label]="rating + ' / 5'"
+              (click)="selectRating(rating, $event)">
+              <ion-icon slot="icon-only" [name]="ratingIcon(rating)"></ion-icon>
+            </ion-button>
+          }
+        </div>
+
+        <p class="rating-modal__label">
+          @if (selectedRating !== null) {
+            {{ ratingLabelKey | transloco }}
+          }
+        </p>
+      </section>
+    </div>
+
+    <div modal-footer class="rating-modal__actions">
+      <ion-button fill="outline" color="medium" shape="round" (click)="later()">
+        {{ 'TASTING.LATER' | transloco }}
+      </ion-button>
+      <ion-button shape="round" color="primary" [disabled]="selectedRating === null || isSaving" (click)="save()">
+        {{ 'WINE_SHEET_MODAL.RATING_MODAL.SAVE' | transloco }}
+      </ion-button>
+    </div>
+  </app-custom-modal>
+}

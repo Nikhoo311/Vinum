@@ -23,7 +23,7 @@ Authentification Firebase et profil utilisateur (`users/{uid}`).
 | `loginWithGoogle()` | Connexion Google native : obtient l'`idToken` via le plugin Capacitor, puis `signInWithCredential` côté SDK JS. Lève `AppError('AUTH.GOOGLE_ERROR')` si aucun jeton n'est renvoyé |
 | `logout()` | Déconnecte Firebase **et** la session native Google, vide l'état, redirige vers `/auth` |
 | `sendPasswordResetEmail(email)` | Envoie l'e-mail de réinitialisation |
-| `deleteAccount(password?)` | Ré-authentifie (mot de passe, ou Google), supprime les vins par lots de 500 (limite Firestore), le profil, puis le compte Auth |
+| `deleteAccount(password?)` | Ré-authentifie (mot de passe, ou Google), supprime par lots de 500 (limite Firestore) les vins, avis d'accords, dégustations et fiches personnelles du catalogue, puis le profil et le compte Auth |
 
 ### Profil
 
@@ -137,6 +137,36 @@ Fonctions exportées principales — toutes sans effet de bord :
 - **star-wine.util** : `STAR_WINE_CRITERIA`, `STAR_WINE_GROUPS`, `isStarWineCriterion`, `rankStarWines(wines, criterion)`, `resolveStarWine(wines, criterion)`.
 - **catalogue.util** : `filterCatalogue(wines, criteria, wishlist, cave)`, `countBottles`, `withCellarFlag`, `listRegions`, `listFreeSlots`, `pickWishlisted`, `wishlistTotal`, `countActiveFilters`, `toCatalogueWine`.
 - **search.util** : `normalizeSearchText`, `searchItems(items, query)` — chaque mot de la requête doit être trouvé (ET logique).
+- **pairing.util** : `scorePairing(wine, request, context)`, `rankPairings(wines, request, context)` (vins au-dessus de `MATCH_THRESHOLD`, sinon le plus proche), `countMatches`, `rankCatalogueIdeas`, `familiesForWineType(type)`, `shortcutFamilies(favorite)`, `searchDishes`, `maturityStatus`, `latestVerdict`. Voir [Accord mets-vin](#pairingservice).
+
+## PairingService
+
+Accord mets-vin (`features.pairing`). Le calcul lui-même est dans `pairing.util` (pur, testé) ; le service fournit le contexte et les données.
+
+| Membre | Description |
+|---|---|
+| `feedback$` | Avis de l'utilisateur, lus en temps réel dans `users/{uid}/pairings` |
+| `context(now?)` | `PairingContext` : type de vin préféré du profil (`favoriteWineType`), date du jour, avis |
+| `recordFeedback(wineId, family, verdict)` | Enregistre un avis (`miss` / `ok` / `great`), déduit de la note en étoiles donnée en ouvrant la bouteille (`verdictFromRating` : 4 ★ et plus = réussi, 3 à 3,5 = bien, 2,5 et moins = raté) ; hors ligne, n'attend pas le serveur |
+| `loadRecentDishes()` / `rememberDish(id)` | Trois derniers plats choisis, **sur l'appareil** (`localStorage`, par utilisateur) |
+
+**Note d'accord (sur 100)** : table famille × type (`PAIRING_TABLE`, 10 à 80) ; un **vin doux** reconnu à son nom, son cépage, sa région ou sa description (`isSweetWine` : moelleux, liquoreux, Sauternes, Muscat, Porto…) monte à 85 pour un dessert, 70 pour les fromages, 65 pour l'apéritif ; si les accords saisis sur la fiche citent la famille, la note vaut au moins 60, plus 10 ; **+5 pour le type de vin préféré, seulement si la note de base vaut au moins 50** (il départage, il ne force jamais un mauvais accord) ; −4 à +4 selon la note du vin ; ±5 selon la préparation ; −10 si le vin est encore jeune, −5 s'il a passé son apogée ; ±8 selon le dernier avis sur ce vin pour cette famille. Seuls les vins à 60 ou plus sont proposés ; à égalité, on départage par la note du vin, puis par le nombre de bouteilles.
+
+## TastingService
+
+Historique des dégustations (`users/{uid}/tastings`).
+
+| Membre | Description |
+|---|---|
+| `tastings$` / `tastings` | Dégustations, les plus récentes d'abord |
+| `recordOpening(wine, { rating, family, dishId })` | Enregistre une bouteille retirée : après « Ouvrir » (accord mets-vin) ou « Retirer une bouteille » (avec la note du vin s'il en a une) |
+| `rate(tasting, rating)` | Note après coup ; met aussi à jour la fiche du vin s'il est encore en cave, et l'avis sur l'accord |
+
+La note moyenne du Dashboard vient de `averageTastingRating(tastings)` (`tasting.util`) : moyenne des notes des **bouteilles retirées** de la cave, chaque bouteille comptant une fois.
+
+## TastingReminderService
+
+Rappel de notation : notification locale **le lendemain de l'ouverture, à 20 h**, pour chaque dégustation non notée (`planTastingReminders`). Un appui ouvre `/home?rate=<id>`, qui affiche la notation. Reprogrammé à chaque changement des dégustations, de la langue ou du réglage « Notifications » ; l'autorisation est demandée quand la notation est passée. Ses notifications portent `extra.kind = 'tasting'`, et le service des alertes de maturité n'annule plus que les siennes (`extra.kind = 'maturity'`).
 
 ## StarWineService
 

@@ -2,9 +2,11 @@ import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
-import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { TranslocoModule } from '@jsverse/transloco';
 
+import { DISH_FAMILIES, DISH_FAMILY_ICONS, DishFamily } from '../../core/types/DishFamily';
 import { FRENCH_WINE_REGIONS, WINE_TYPES, WINE_TYPE_CONFIG, WineType, isWineType } from '../../core/types/WineType';
+import { defaultPairingFamilies, parsePairingFamilies } from '../../core/utils/pairing.util';
 import { InputComponent } from '../input/input.component';
 import { StepperComponent } from '../stepper/stepper.component';
 import { TextAreaInputComponent } from '../text-area-input/text-area-input.component';
@@ -23,7 +25,6 @@ import { SelectComponent, SelectOption } from '../select/select.component';
   styleUrls: ['./add-wine-form.component.scss'],
 })
 export class AddWineFormComponent implements OnInit {
-  private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
 
   @Input({ required: true }) form!: FormGroup;
@@ -37,12 +38,34 @@ export class AddWineFormComponent implements OnInit {
 
   readonly WINE_TYPE_CONFIG = WINE_TYPE_CONFIG;
   readonly FRENCH_WINE_REGIONS = FRENCH_WINE_REGIONS;
+  /** Les 9 familles de plats, avec les mêmes icônes et libellés courts que l'écran d'accords. */
+  readonly familyOptions = DISH_FAMILIES.map((id) => ({
+    id,
+    icon: DISH_FAMILY_ICONS[id],
+    labelKey: `PAIRING.SHORT.${id.toUpperCase()}`,
+  }));
 
   ngOnInit(): void {
-    // Choisir un type propose les accords mets-vins correspondants (voir applyDefaultFoodPairing).
+    // Choisir un type pré-coche les familles qui lui conviennent (voir applyDefaultFamilies).
     this.form.controls['type'].valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((type) => this.applyDefaultFoodPairing(type));
+      .subscribe((type) => this.applyDefaultFamilies(type));
+  }
+
+  private get selectedFamilies(): DishFamily[] {
+    return parsePairingFamilies(this.form.controls['pairingFamilies']?.value);
+  }
+
+  isFamilySelected(family: DishFamily): boolean {
+    return this.selectedFamilies.includes(family);
+  }
+
+  toggleFamily(family: DishFamily): void {
+    const control = this.form.controls['pairingFamilies'];
+    const current = this.selectedFamilies;
+    const next = current.includes(family) ? current.filter((item) => item !== family) : [...current, family];
+    control.setValue(parsePairingFamilies(next));
+    control.markAsDirty();
   }
 
   get type(): WineType {
@@ -79,19 +102,15 @@ export class AddWineFormComponent implements OnInit {
   }
 
   /**
-   * Remplace les accords par ceux du nouveau type, sauf si l'utilisateur les a saisis lui-même :
-   * on ne remplace que ce qui est vide ou égal aux accords proposés pour un type.
+   * Pré-coche les familles du nouveau type, sauf si l'utilisateur a composé sa propre sélection :
+   * on ne remplace qu'une sélection vide ou égale aux familles proposées pour un type.
    */
-  private applyDefaultFoodPairing(type: unknown): void {
-    const control = this.form.controls['foodPairing'];
+  private applyDefaultFamilies(type: unknown): void {
+    const control = this.form.controls['pairingFamilies'];
     if (!control || !isWineType(type)) return;
 
-    const current = String(control.value ?? '').trim();
-    const isUntouched = current === '' || WINE_TYPES.some((known) => this.defaultFoodPairing(known) === current);
-    if (isUntouched) control.setValue(this.defaultFoodPairing(type));
-  }
-
-  private defaultFoodPairing(type: WineType): string {
-    return WINE_TYPE_CONFIG[type].defaultFoodPairing.map((key) => this.transloco.translate(key)).join(', ');
+    const current = this.selectedFamilies.join(',');
+    const isUntouched = current === '' || WINE_TYPES.some((known) => defaultPairingFamilies(known).join(',') === current);
+    if (isUntouched) control.setValue(defaultPairingFamilies(type));
   }
 }

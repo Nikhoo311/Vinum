@@ -74,3 +74,61 @@
   color: var(--mc-text-secondary);
   font-size: 0.75rem;
 }
+
+.pairing-families {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pairing-families__hint {
+  margin: -0.25rem 0 0.625rem;
+  padding-left: 2px;
+  color: var(--mc-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.pairing-families__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.pairing-family {
+  display: flex;
+  min-height: 4.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.25rem;
+  border: 1.5px solid var(--mc-border);
+  border-radius: 0.875rem;
+  background: var(--mc-bg-card);
+  color: var(--mc-text-secondary);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  ion-icon {
+    font-size: 1.5rem;
+    opacity: 0.6;
+  }
+
+  &--on {
+    border-color: var(--ion-color-primary);
+    background: color-mix(in srgb, var(--ion-color-primary) 18%, var(--mc-bg-card));
+    color: var(--mc-text-primary);
+
+    ion-icon {
+      color: var(--ion-color-primary);
+      opacity: 1;
+    }
+  }
+}

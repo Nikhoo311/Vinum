@@ -1,3 +1,4 @@
+import { DishFamily } from '../types/DishFamily';
 import { WineType } from '../types/WineType';
 
 export interface TranslatedText<T> {
@@ -44,6 +45,9 @@ export interface UserWine extends BaseWine {
   addedAt?: string;
 
   description: string;
+  /** Familles de plats qui s'accordent avec ce vin (choisies dans le formulaire). */
+  pairingFamilies: DishFamily[];
+  /** Précisions sur les accords, en texte libre (facultatif). */
   foodPairing: string[];
 
   placements: CellPlacement[];

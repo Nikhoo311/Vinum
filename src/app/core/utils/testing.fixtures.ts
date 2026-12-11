@@ -13,6 +13,7 @@ export function makeWine(overrides: Partial<UserWine> = {}): UserWine {
     type: 'red',
     unitPrice: 20,
     description: '',
+    pairingFamilies: [],
     foodPairing: [],
     placements: [{ row: 0, col: 0 }],
     ...overrides,

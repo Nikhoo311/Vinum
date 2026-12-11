@@ -10,6 +10,16 @@
     (queryChange)="onSearchQuery($event)">
   </app-search-bar>
 
+  @if (highlight && pullWine) {
+    <div class="locate-banner" role="status">
+      <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+      <span>{{ 'PAIRING.CAVE.LOCATE' | transloco: { slot: pullSlot, dish: pullDishLabel } }}</span>
+      <button type="button" class="locate-banner__close" [attr.aria-label]="'PAIRING.CAVE.EXIT' | transloco" (click)="exitHighlight()">
+        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+  }
+
   @if (gridRows$ | async; as gridRows) {
     @if (caveConfig.viewMode === 'grid') {
       <ion-grid class="cellar-grid">
@@ -17,9 +27,11 @@
           <ion-row class="cellar-grid__row">
             @for (slot of row; track slot.row + '-' + slot.col) {
               @if (isSlotVisible(slot)) {
-                <ion-col size="4">
+                <ion-col size="4" [id]="cellId(slot)">
                   <app-cellar-cell
                     [positionLabel]="formatCoords(slot)"
+                    [highlighted]="isHighlighted(slot)"
+                    [dimmed]="isDimmed(slot)"
                     [wineType]="slot.wine?.type ?? null"
                     [wineName]="slot.wine?.name ?? null"
                     [wineVintage]="slot.wine?.vintage ?? null"
@@ -101,4 +113,18 @@
       </ion-button>
     </div>
   </app-custom-modal>
+
+  <!-- Accord mets-vin : fiche du vin repéré, avec « Sortir la bouteille » / « Choisir une autre bouteille ». -->
+  <app-wine-sheet-modal
+    [(isOpen)]="isPullSheetOpen"
+    (isOpenChange)="onPullSheetChange($event)"
+    [wine]="pullWine"
+    [coords]="highlight?.placement ?? null"
+    [canRemoveBottle]="false"
+    [pairingMode]="true"
+    [pairingFamily]="highlight?.family ?? null"
+    [pairingDishId]="highlight?.dishId ?? null"
+    (chooseAnother)="chooseAnother()"
+    (bottleOpened)="onBottleOpened()">
+  </app-wine-sheet-modal>
 </ion-content>

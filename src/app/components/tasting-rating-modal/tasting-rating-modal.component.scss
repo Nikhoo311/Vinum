@@ -1,0 +1,80 @@
+// Même présentation que la notation de la fiche vin (wine-sheet-modal).
+
+.rating-modal {
+  padding: 0.25rem 0.25rem 0;
+
+  &__header h2 {
+    margin: 0;
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  &__content {
+    padding: clamp(1rem, 4vh, 2rem) 0.75rem clamp(1rem, 3vh, 1.5rem);
+    text-align: center;
+
+    h3 {
+      margin: 0.75rem 0 0.4rem;
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    > p {
+      margin: 0;
+      color: var(--text-soft, #8b8680);
+      font-size: 0.85rem;
+    }
+  }
+
+  &__bottle {
+    width: 2.25rem;
+    height: 3rem;
+    object-fit: contain;
+  }
+
+  &__content &__label {
+    min-height: 1.25rem;
+    margin-top: 0.75rem;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+
+    ion-button {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      font-size: clamp(0.7rem, 3.3vw, 0.8rem);
+      --padding-top: 1rem;
+      --padding-bottom: 1rem;
+    }
+  }
+}
+
+.rating-stars {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: 1.5rem;
+
+  &__button {
+    --padding-start: 0.25rem;
+    --padding-end: 0.25rem;
+    --color: var(--mc-border);
+    margin: 0;
+
+    ion-icon {
+      font-size: clamp(1.75rem, 9vw, 2.25rem);
+    }
+
+    &--selected {
+      --color: var(--mc-rating-star);
+    }
+  }
+}

@@ -1,9 +1,30 @@
 import { CellPlacement, UserWine } from '../models/wine.model';
-import { isWineType, WineType } from '../types/WineType';
+import { isWineType, WINE_TYPES, WINE_TYPE_CONFIG, WineType } from '../types/WineType';
+import { resolvePairingFamilies } from './pairing.util';
 
 /** Normalise un texte pour comparaison : espaces compactés, minuscules. */
 export function normalizeText(value: string | null | undefined): string {
   return (value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/**
+ * Retire des accords en texte libre ceux qui reprennent les accords proposés par défaut pour un type
+ * (anciennes fiches) : ces familles sont désormais cochées, inutile de les garder en précisions.
+ * `translate` peut renvoyer le libellé dans plusieurs langues (fiche créée dans une autre langue).
+ */
+export function withoutDefaultFoodPairing(
+  items: readonly string[],
+  translate: (key: string) => string | readonly string[],
+): string[] {
+  const defaults = new Set(
+    WINE_TYPES.flatMap((type) =>
+      WINE_TYPE_CONFIG[type].defaultFoodPairing.flatMap((key) => {
+        const labels = translate(key);
+        return (typeof labels === 'string' ? [labels] : labels).map((label) => normalizeText(label));
+      }),
+    ),
+  );
+  return items.filter((item) => !defaults.has(normalizeText(item)));
 }
 
 /**
@@ -94,11 +115,14 @@ export function normalizeWine(raw: unknown, fallbackOwnerId = ''): UserWine | nu
     type: data['type'] as WineType,
     unitPrice: optionalNumber(data['unitPrice']) ?? 0,
     description: typeof data['description'] === 'string' ? data['description'] : '',
+    pairingFamilies: [],
     foodPairing: Array.isArray(data['foodPairing'])
       ? data['foodPairing'].filter((item): item is string => typeof item === 'string')
       : [],
     placements: Array.isArray(data['placements']) ? data['placements'].filter(isPlacement) : [],
   };
+  // Fiches enregistrées avant le champ `pairingFamilies` : familles reconnues dans l'ancien texte.
+  wine.pairingFamilies = resolvePairingFamilies(data['pairingFamilies'], wine.foodPairing);
 
   const id = optionalString(data['id']);
   if (id) wine.id = id;

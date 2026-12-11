@@ -43,6 +43,7 @@
 
     <ng-content select="[wine-sheet-status]"></ng-content>
 
+
     <ion-grid>
       <ng-content select="[wine-sheet-grid-status]"></ng-content>
       <ion-row>
@@ -159,21 +160,61 @@
       }
     </div>
 
-    <div class="sheet-section">
-      <h4>{{ 'WINE_SHEET_MODAL.FOOD_PAIRING' | transloco }}</h4>
+    @if (!pairingEnabled) {
+      <div class="sheet-section">
+        <h4>{{ 'WINE_SHEET_MODAL.FOOD_PAIRING' | transloco }}</h4>
 
-      @if (wine.foodPairing.length) {
-        <p>{{ wine.foodPairing.join(', ') }}</p>
-      } @else {
-        <p>{{ 'WINE_SHEET_MODAL.NO_FOOD_PAIRING' | transloco }}</p>
+        @if (wine.foodPairing.length) {
+          <p>{{ wine.foodPairing.join(', ') }}</p>
+        } @else {
+          <p>{{ 'WINE_SHEET_MODAL.NO_FOOD_PAIRING' | transloco }}</p>
+        }
+      </div>
+    }
+
+    @if (pairingEnabled && typePairings; as pairings) {
+      <!-- Une seule section : familles calculées, plus les accords saisis s'ils diffèrent de ceux par défaut. -->
+      <div class="sheet-section">
+        <h4>{{ 'WINE_SHEET_MODAL.FOOD_PAIRING' | transloco }}</h4>
+        @if (customFoodPairing.length) {
+          <p class="pairing-custom">{{ customFoodPairing.join(', ') }}</p>
+        }
+        <ul class="pairing-list">
+          @for (pair of pairings.pairs; track pair.family) {
+            <li class="pairing-list__item">
+              <ion-icon [name]="familyIcons[pair.family]" aria-hidden="true"></ion-icon>
+              <span class="pairing-list__label">{{ familyLabelKey(pair.family) | transloco }}</span>
+              <span class="pairing-list__quality" [class.pairing-list__quality--perfect]="pair.quality === 'perfect'">{{ qualityKey(pair.quality) | transloco }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+
+      @if (pairings.avoid.length) {
+        <div class="sheet-section">
+          <h4>{{ 'PAIRING.SHEET.AVOID' | transloco }}</h4>
+          <div class="pairing-avoid">
+            @for (family of pairings.avoid; track family) {
+              <span class="pairing-avoid__chip">{{ familyLabelKey(family) | transloco }}</span>
+            }
+          </div>
+        </div>
       }
-    </div>
+    }
 
-    <div modal-footer class="sheet-actions">
-      @if (readOnlyMode) {
+    <div modal-footer class="sheet-actions" [class.sheet-actions--stacked]="pairingMode">
+      @if (pairingMode) {
+        <ion-button expand="block" shape="round" color="primary" [disabled]="isOpeningBottle || !coords" (click)="openBottle()">
+          <ion-icon slot="start" name="wine-outline" aria-hidden="true"></ion-icon>
+          {{ 'PAIRING.CAVE.OPEN' | transloco }}
+        </ion-button>
+        <ion-button expand="block" shape="round" fill="outline" class="pairing-secondary" [disabled]="isOpeningBottle" (click)="chooseAnother.emit()">
+          {{ 'PAIRING.CAVE.OTHER' | transloco }}
+        </ion-button>
+      } @else if (readOnlyMode) {
         <ng-content select="[wine-sheet-actions]"></ng-content>
       } @else if (canRemoveBottle && coords) {
-        <ion-button (click)="removeBottle(coords!)" [disabled]="isRemovingBottle" expand="block" shape="round" color="secondary">
+        <ion-button (click)="removeBottle(coords!)" [disabled]="isRemovingBottle || isOpeningBottle" expand="block" shape="round" color="secondary">
           {{ 'WINE_SHEET_MODAL.REMOVE_BOTTLE' | transloco }}
         </ion-button>
       }
@@ -186,7 +227,7 @@
           <ion-icon slot="start" name="wine-outline" aria-hidden="true"></ion-icon>
           {{ 'CATALOGUE.ADD_TO_CELLAR' | transloco }}
         </ion-button>
-      } @else if (!readOnlyMode) {
+      } @else if (!readOnlyMode && !pairingMode) {
         <ion-button (click)="openEditWineModal()" expand="block" shape="round" color="primary">
           {{ 'WINE_SHEET_MODAL.EDIT' | transloco }}
         </ion-button>
@@ -224,7 +265,7 @@
       <section class="rating-modal__content">
         <ion-icon name="wine-outline" aria-hidden="true"></ion-icon>
         <h3>{{ 'WINE_SHEET_MODAL.RATING_MODAL.QUESTION' | transloco }}</h3>
-        <p>{{ 'WINE_SHEET_MODAL.RATING_MODAL.DESCRIPTION' | transloco }}</p>
+        <p>{{ (isOpeningBottle && pairingMode ? 'PAIRING.RATING.DESCRIPTION' : 'WINE_SHEET_MODAL.RATING_MODAL.DESCRIPTION') | transloco }}</p>
 
         <div class="rating-stars" role="radiogroup" [attr.aria-label]="'WINE_SHEET_MODAL.RATING' | transloco">
           @for (rating of ratingValues; track rating) {
@@ -253,8 +294,8 @@
 
     </div>
     <div modal-footer class="rating-modal__actions">
-      <ion-button fill="outline" color="medium" shape="round" (click)="closeRatingModal()">
-        {{ 'WINE_SHEET_MODAL.RATING_MODAL.CANCEL' | transloco }}
+      <ion-button fill="outline" color="medium" shape="round" (click)="skipRating()">
+        {{ (isOpeningBottle ? 'PAIRING.RATING.SKIP' : 'WINE_SHEET_MODAL.RATING_MODAL.CANCEL') | transloco }}
       </ion-button>
       <ion-button shape="round" color="primary" (click)="saveRating()" [disabled]="!canSaveRating || isSavingRating">
         {{ (selectedRating === null && wine.rating !== undefined ? 'WINE_SHEET_MODAL.RATING_MODAL.REMOVE' : 'WINE_SHEET_MODAL.RATING_MODAL.SAVE') | transloco }}

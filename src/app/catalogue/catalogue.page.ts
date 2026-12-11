@@ -39,7 +39,9 @@ import {
   withCellarFlag,
   wishlistTotal,
 } from '../core/utils/catalogue.util';
-import { formatFoodPairing } from '../core/utils/wine.util';
+import { translateInAllLangs } from '../core/utils/i18n.util';
+import { formatFoodPairing, withoutDefaultFoodPairing } from '../core/utils/wine.util';
+import { defaultPairingFamilies } from '../core/utils/pairing.util';
 
 /** Nombre de vins ajoutés à chaque défilement. */
 const PAGE_SIZE = 6;
@@ -306,6 +308,7 @@ export class CataloguePage implements OnInit {
       rating: wine.rating,
       peakMaturityYear: wine.peakMaturityYear,
       description: wine.description || owned?.description || '',
+      pairingFamilies: wine.pairingFamilies?.length ? wine.pairingFamilies : (owned?.pairingFamilies ?? []),
       foodPairing: wine.foodPairing?.length ? wine.foodPairing : (owned?.foodPairing ?? []),
       placements: owned?.placements ?? [],
     };
@@ -334,10 +337,13 @@ export class CataloguePage implements OnInit {
     this.freeSlots = this.catalogueService.freeSlots;
     this.slotControl.setValue(this.freeSlots[0]?.label ?? '');
 
-    const foodPairing = wine.foodPairing?.length ? formatFoodPairing(wine.foodPairing) : this.defaultFoodPairing(wine.type);
+    // Familles de la fiche (sinon celles du type) ; patchées après `type`, qui pré-coche celles du type.
+    const pairingFamilies = wine.pairingFamilies?.length ? wine.pairingFamilies : defaultPairingFamilies(wine.type);
+    const foodPairing = formatFoodPairing(withoutDefaultFoodPairing(wine.foodPairing ?? [], translateInAllLangs(this.transloco)));
     this.resetForm();
     this.wineForm.patchValue({
       type: wine.type,
+      pairingFamilies,
       name: wine.name,
       domain: wine.domain,
       region: wine.region,
@@ -540,14 +546,10 @@ export class CataloguePage implements OnInit {
     }
   }
 
-  private defaultFoodPairing(type: WineType): string {
-    return WINE_TYPE_CONFIG[type].defaultFoodPairing.map((key) => this.transloco.translate(key)).join(', ');
-  }
-
   private resetForm(): void {
     this.proposeToCommunity = false;
     this.wineForm.controls.quantity.setValidators([Validators.required, Validators.min(1)]);
-    this.wineForm.reset(emptyWineFormValue(this.defaultFoodPairing(WineType.RED)));
+    this.wineForm.reset(emptyWineFormValue());
   }
 
   private formData(): CatalogueWineData {

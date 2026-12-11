@@ -77,3 +77,31 @@
 :host-context(body.dark) .cellar-cell__pos {
   color: var(--ion-color-secondary-contrast);
 }
+
+// Repérage d'une bouteille (accord mets-vin) : la case visée pulse, les autres s'estompent.
+.cellar-cell--highlighted {
+  outline: 3px solid var(--mc-wine-red);
+  outline-offset: 3px;
+  animation: cellar-cell-pulse 1.6s ease-in-out infinite;
+}
+
+.cellar-cell--dimmed {
+  opacity: 0.35;
+}
+
+:host-context(body.dark) .cellar-cell--highlighted {
+  outline-color: #e7a9b4;
+}
+
+@keyframes cellar-cell-pulse {
+  50% {
+    outline-offset: 6px;
+    outline-color: color-mix(in srgb, var(--mc-wine-red) 40%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cellar-cell--highlighted {
+    animation: none;
+  }
+}

@@ -12,9 +12,11 @@ export const environment = {
    * Fonctionnalités en cours de développement, masquées en production.
    * - catalogue : onglet « Catalogue » et carte « Liste de souhaits » de l'accueil.
    * - maturityAlerts : alertes de maturité (notifications locales ; nécessite @capacitor/local-notifications).
+   * - pairing : accord mets-vin (carte de l'accueil, pages `home/pairing`, repérage dans la cave).
    */
   features: {
     catalogue: true,
     maturityAlerts: true,
+    pairing: true,
   },
 };

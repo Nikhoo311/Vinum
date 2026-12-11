@@ -8,7 +8,9 @@ Le routage est déclaré dans des `NgModule` de routage avec **chargement diffé
 |---|---|---|---|
 | `/` | Onglets (redirige vers `/home`) | `setupGuard` | Parent de toutes les pages de l'application |
 | `/home` | `HomePage` — tableau de bord | via le parent | |
-| `/cave` | `CavePage` — grille de la cave | via le parent | |
+| `/home/pairing` | `PairingPage` — accord mets-vin : choix du plat | via le parent | **Uniquement si** `features.pairing` est vrai. Paramètres facultatifs `family`, `dish` (présélection) |
+| `/home/pairing/results` | `PairingResultsPage` — vins de la cave qui s'accordent, ou idées du catalogue | via le parent | Paramètres `family` (obligatoire, sinon retour au choix), `prep`, `dish` |
+| `/cave` | `CavePage` — grille de la cave | via le parent | Avec `?highlight=<rangée>-<colonne>&wine=<id>&family=…&dish=…` : repérage d'une bouteille pour un accord (case mise en évidence, feuille « Sortir la bouteille »). Avec `?open=<id>` : ouvre la fiche du vin sur sa première bouteille (vin à son apogée, depuis le Dashboard ou la notification) |
 | `/catalogue` | `CataloguePage` : catalogue de vins, liste de souhaits, fiches personnelles ([Composants](COMPONENTS.md#catalogue)) | via le parent | **Uniquement si** `features.catalogue` est vrai |
 | `/catalogue/my-proposals` | `MyProposalsPage` — suivi et gestion des propositions personnelles | via le parent | Route enfant du catalogue |
 | `/settings` | `SettingsPage` | via le parent | |

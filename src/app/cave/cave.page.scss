@@ -155,3 +155,47 @@
     margin: 0;
   }
 }
+
+// ── Repérage d'une bouteille (accord mets-vin) ───────────
+
+.locate-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: 0.875rem;
+  padding: 0 0.25rem 0 0.875rem;
+  min-height: 2.9rem;
+  border: 1px solid color-mix(in srgb, var(--ion-color-primary) 45%, var(--mc-border));
+  border-radius: var(--mc-radius-input);
+  background: color-mix(in srgb, var(--ion-color-primary) 18%, var(--mc-bg-card));
+  color: var(--mc-text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  > ion-icon {
+    flex: none;
+    font-size: 1.15rem;
+    color: var(--ion-color-primary);
+  }
+
+  span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__close {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--mc-text-secondary);
+    cursor: pointer;
+  }
+}
+
+:host-context(body.dark) .locate-banner > ion-icon {
+  color: #e7a9b4;
+}
