@@ -13,7 +13,7 @@ import {
   updateDoc,
   writeBatch,
 } from '@angular/fire/firestore';
-import { BehaviorSubject, Observable, catchError, combineLatest, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, combineLatest, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
 import { CaveConfig, EMPTY_CAVE_CONFIG } from '../models/user.model';
 import { CaveSlot, CellPlacement, UserWine } from '../models/wine.model';
@@ -42,6 +42,8 @@ export class CaveService {
   private readonly injector = inject(Injector);
 
   private readonly winesSubject = new BehaviorSubject<UserWine[]>([]);
+  /** La cave de l'utilisateur connecté a été lue au moins une fois (une liste vide est alors une vraie cave vide). */
+  private winesLoaded = false;
   private statsCache: { wines: readonly UserWine[]; stats: CaveStats } | null = null;
 
   /** Vins de la cave, triés par nom. */
@@ -63,9 +65,18 @@ export class CaveService {
       .pipe(
         map((user) => user?.id ?? null),
         distinctUntilChanged(),
-        switchMap((uid) => (uid ? this.watchWines(uid) : of<UserWine[]>([])))
+        tap(() => (this.winesLoaded = false)),
+        switchMap((uid) => (uid ? this.watchWines(uid).pipe(map((wines) => ({ wines, loaded: true }))) : of({ wines: [] as UserWine[], loaded: false })))
       )
-      .subscribe((wines) => this.winesSubject.next(wines));
+      .subscribe(({ wines, loaded }) => {
+        this.winesLoaded = loaded;
+        this.winesSubject.next(wines);
+      });
+  }
+
+  /** Vrai dès la première lecture de la cave de l'utilisateur connecté, même vide. */
+  get isLoaded(): boolean {
+    return this.winesLoaded;
   }
 
   // ── Lecture synchrone (valeur courante) ───────────────────

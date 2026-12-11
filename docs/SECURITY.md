@@ -46,7 +46,7 @@ Principe : *chacun ne voit et ne modifie que ses propres données ; les administ
 Les règles bornent les champs critiques pour qu'un client modifié ne puisse pas stocker n'importe quoi :
 
 - **Profil** : `firstName`/`lastName` ≤ 100 caractères, `email` ≤ 320 ; `caveConfig` avec `rows`, `cols` entiers entre 0 et 240, `rows × cols ≤ 240`, `viewMode` ∈ {`grid`,`list`}.
-- **Vin** : `name` (1 à 200 caractères) et `type` ∈ {`red`,`white`,`rose`,`champagne`} **obligatoires** ; `ownerId` égal à l'uid s'il est présent ; textes bornés ; `vintage` et `peakMaturityYear` entre 0 et 3000 ; `unitPrice` entre 0 et 1 000 000 ; `rating` entre 0 et 5 ; `addedAt` ≤ 40 caractères ; `foodPairing` ≤ 50 éléments ; `placements` ≤ 240 éléments.
+- **Vin** : `name` (1 à 200 caractères) et `type` ∈ {`red`,`white`,`rose`,`champagne`} **obligatoires** ; `ownerId` égal à l'uid s'il est présent ; textes bornés ; `vintage` et `peakMaturityYear` entre 0 et 3000 ; `unitPrice` entre 0 et 1 000 000 ; `rating` entre 0 et 5 ; `addedAt` ≤ 40 caractères ; `foodPairing` ≤ 50 éléments ; `pairingFamilies` ≤ 9 éléments ; `placements` ≤ 240 éléments.
 
 Ces validations sont **volontairement tolérantes** avec les champs facultatifs, afin de ne pas bloquer d'anciens documents.
 
@@ -80,7 +80,7 @@ Dans la console Google Cloud → *APIs & Services* → *Credentials*, ouvrir la 
 
 - **App Check** (Play Integrity) : empêche l'utilisation de votre backend par des clients qui ne sont pas votre application.
 - **Protection contre l'énumération d'e-mails** : activer l'option dans *Authentication → Settings* (activée par défaut sur les projets récents). Sans elle, Firebase renvoie `auth/user-not-found`, que l'application traduit par « Aucun compte n'est associé à cet utilisateur » et qui révèle donc l'existence d'un compte ; avec elle, Firebase renvoie toujours `auth/invalid-credential` (« L'adresse e-mail ou le mot de passe est incorrect »).
-- **Suppression des données à la suppression du compte** : l'application supprime elle-même le profil et les vins avant le compte Auth. L'extension Firebase « Delete User Data » peut servir de filet de sécurité (si l'application est interrompue entre deux étapes).
+- **Suppression des données à la suppression du compte** : l'application supprime elle-même le profil et ses sous-collections (vins, accords, dégustations, fiches personnelles du catalogue) avant le compte Auth. L'extension Firebase « Delete User Data » peut servir de filet de sécurité (si l'application est interrompue entre deux étapes).
 - **Alertes budgétaires** Google Cloud pour détecter une consommation anormale.
 
 ## Application Android

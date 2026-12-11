@@ -5,6 +5,14 @@ import { TranslocoModule } from '@jsverse/transloco';
 /**
  * Feuille modale (bottom sheet) à points d'arrêt, avec pied de page fixe.
  * Le contenu est projeté tel quel ; le pied de page l'est via l'attribut `modal-footer`.
+ *
+ * `expandToScroll` est désactivé : sans cela, Ionic ne laisse défiler le contenu qu'au point
+ * d'arrêt 1 ; avec un point d'arrêt maximal inférieur (0.95, 0.92…), tout glissement vers le
+ * bas sur le formulaire faisait descendre la feuille au lieu de remonter le contenu. Désormais,
+ * la feuille ne se déplace que si le contenu est déjà tout en haut.
+ *
+ * Dans ce mode, Ionic donne à la feuille la hauteur de son point d'arrêt (rien n'est caché sous
+ * l'écran) : le pied de page se place donc directement en bas, sans marge à réserver.
  */
 @Component({
   selector: 'app-custom-modal',
@@ -23,14 +31,6 @@ export class CustomModalComponent {
   @Input() footerHasBackground = true;
   @Input() showCloseButton = true;
   @Output() didDismiss = new EventEmitter<void>();
-
-  get maxBreakpoint(): number {
-    return this.breakpoints.length ? Math.max(...this.breakpoints) : 1;
-  }
-
-  get footerOffset(): string {
-    return `${Math.max(0, 1 - this.maxBreakpoint) * 100}%`;
-  }
 
   dismiss(): void {
     void this.modal?.dismiss();

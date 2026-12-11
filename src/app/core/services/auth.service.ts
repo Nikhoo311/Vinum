@@ -193,7 +193,10 @@ export class AuthService {
       await reauthenticateWithCredential(firebaseUser, EmailAuthProvider.credential(firebaseUser.email, password));
     }
 
-    await this.deleteWineSubcollection(user.id);
+    await this.deleteSubcollection(user.id, 'wine');
+    await this.deleteSubcollection(user.id, 'pairings');
+    await this.deleteSubcollection(user.id, 'tastings');
+    await this.deleteSubcollection(user.id, 'catalogue');
     await deleteDoc(doc(this.firestore, 'users', user.id));
     await deleteUser(firebaseUser);
     await this.signOutNative();
@@ -218,8 +221,8 @@ export class AuthService {
     }
   }
 
-  private async deleteWineSubcollection(userId: string): Promise<void> {
-    const snapshot = await getDocs(collection(this.firestore, 'users', userId, 'wine'));
+  private async deleteSubcollection(userId: string, name: 'wine' | 'pairings' | 'tastings' | 'catalogue'): Promise<void> {
+    const snapshot = await getDocs(collection(this.firestore, 'users', userId, name));
 
     for (let start = 0; start < snapshot.docs.length; start += FIRESTORE_BATCH_LIMIT) {
       const batch = writeBatch(this.firestore);

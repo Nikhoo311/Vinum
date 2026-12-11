@@ -1,0 +1,102 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <div class="topbar">
+      <app-topbar-back-button [label]="'COMMON.BACK' | transloco"></app-topbar-back-button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  <div class="pairing-heading">
+    <h1>{{ 'PAIRING.PICK.TITLE' | transloco }}</h1>
+    <p>{{ 'PAIRING.PICK.SUBTITLE' | transloco }}</p>
+  </div>
+
+  <div class="dish-search">
+    <label class="dish-search__field">
+      <span class="visually-hidden">{{ 'PAIRING.PICK.SEARCH_LABEL' | transloco }}</span>
+      <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+      <input
+        type="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        [value]="query"
+        [placeholder]="'PAIRING.PICK.SEARCH_PLACEHOLDER' | transloco"
+        (input)="onQuery($any($event.target).value)" />
+      @if (query) {
+        <button type="button" class="dish-search__clear" [attr.aria-label]="'PAIRING.PICK.CLEAR' | transloco" (click)="clearQuery()">
+          <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+        </button>
+      }
+    </label>
+
+    @if (suggestions.length) {
+      <ul class="dish-search__suggestions" role="listbox" [attr.aria-label]="'PAIRING.PICK.SEARCH_LABEL' | transloco">
+        @for (dish of suggestions; track dish.id) {
+          <li>
+            <button type="button" role="option" [attr.aria-selected]="false" (click)="pickDish(dish)">
+              <span class="dish-search__name">{{ dishLabelKey(dish.id) | transloco }}</span>
+              <span class="dish-search__family">{{ familyLabelKey(dish.family) | transloco }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (recents.length) {
+    <h2 class="section-label">{{ 'PAIRING.PICK.RECENTS' | transloco }}</h2>
+    <div class="chips">
+      @for (dish of recents; track dish.id) {
+        <button type="button" class="chip" [class.chip--on]="dishId === dish.id" (click)="pickDish(dish)">
+          {{ dishLabelKey(dish.id) | transloco }}
+        </button>
+      }
+    </div>
+  }
+
+  <h2 class="section-label">{{ 'PAIRING.PICK.FAMILIES' | transloco }}</h2>
+  <div class="families" role="radiogroup" [attr.aria-label]="'PAIRING.PICK.FAMILIES' | transloco">
+    @for (item of families; track item.id) {
+      <button
+        type="button"
+        role="radio"
+        class="family"
+        [class.family--on]="family === item.id"
+        [attr.aria-checked]="family === item.id"
+        (click)="pickFamily(item.id)">
+        <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
+        <span>{{ item.labelKey | transloco }}</span>
+      </button>
+    }
+  </div>
+
+  @if (family) {
+    <h2 class="section-label">{{ 'PAIRING.PICK.PREPARATION' | transloco }}</h2>
+    <div class="chips">
+      @for (item of preparations; track item.id) {
+        <button
+          type="button"
+          class="chip"
+          [class.chip--on]="preparation === item.id"
+          [attr.aria-pressed]="preparation === item.id"
+          (click)="togglePreparation(item.id)">
+          {{ item.labelKey | transloco }}
+        </button>
+      }
+    </div>
+  }
+</ion-content>
+
+<ion-footer class="ion-no-border pairing-footer">
+  <ion-button expand="block" shape="round" color="primary" [disabled]="!family" (click)="showResults()">
+    <ion-icon slot="start" name="wine-outline" aria-hidden="true"></ion-icon>
+    @if (!family) {
+      {{ 'PAIRING.PICK.CTA_EMPTY' | transloco }}
+    } @else if (matchCount === 0) {
+      {{ 'PAIRING.PICK.CTA_NONE' | transloco }}
+    } @else {
+      {{ 'PAIRING.PICK.CTA' | transloco: { count: matchCount } }}
+    }
+  </ion-button>
+</ion-footer>

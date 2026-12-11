@@ -6,6 +6,7 @@ import {
 } from '../models/catalogue-wine.model';
 import { CellPlacement, UserWine } from '../models/wine.model';
 import { WineType, isWineType } from '../types/WineType';
+import { resolvePairingFamilies } from './pairing.util';
 import { buildGrid, formatPlacement } from './placement.util';
 import { normalizeSearchText } from './search.util';
 
@@ -40,6 +41,7 @@ export function proposalToUserWine(proposal: CatalogueProposal): UserWine {
     grapeVariety: proposal.grapeVariety,
     unitPrice: proposal.unitPrice,
     description: proposal.description ?? '',
+    pairingFamilies: resolvePairingFamilies(proposal.pairingFamilies, proposal.foodPairing),
     foodPairing: proposal.foodPairing ?? [],
     placements: [],
     ...(proposal.rating === undefined ? {} : { rating: proposal.rating }),
@@ -181,6 +183,8 @@ export function toCatalogueWine(id: string, data: unknown): CatalogueWine | null
       ? raw['foodPairing'].filter((item): item is string => typeof item === 'string')
       : [],
   };
+  // Fiches enregistrées avant le champ `pairingFamilies` : familles reconnues dans l'ancien texte.
+  wine.pairingFamilies = resolvePairingFamilies(raw['pairingFamilies'], wine.foodPairing);
 
   const rating = asFiniteNumber(raw['rating']);
   if (rating !== undefined) wine.rating = rating;

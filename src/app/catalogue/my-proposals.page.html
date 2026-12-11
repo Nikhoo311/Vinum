@@ -87,6 +87,9 @@
         <ion-button expand="block" shape="round" color="secondary" (click)="resendProposal(proposal)">
           {{ 'CATALOGUE.MY_PROPOSALS.RESEND' | transloco }}
         </ion-button>
+        <ion-button expand="block" fill="solid" shape="round" color="danger" (click)="cancelProposal(proposal)">
+          {{ 'CATALOGUE.MY_PROPOSALS.CANCEL' | transloco }}
+        </ion-button>
       }
     </div>
   </app-wine-sheet-modal>

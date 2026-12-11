@@ -17,6 +17,10 @@ export class CellarCellComponent {
   @Input() wineType: WineType | null = null;
   @Input() wineName: string | null = null;
   @Input() wineVintage: number | null = null;
+  /** Case mise en évidence (bouteille à sortir pour un accord mets-vin). */
+  @Input() highlighted = false;
+  /** Case estompée pendant le repérage d'une autre bouteille. */
+  @Input() dimmed = false;
   @Output() cellTap = new EventEmitter<void>();
 
   readonly WINE_TYPE_CONFIG = WINE_TYPE_CONFIG;

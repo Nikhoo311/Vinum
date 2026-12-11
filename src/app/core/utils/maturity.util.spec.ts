@@ -1,4 +1,4 @@
-import { maturityDate, notificationIdFor, planMaturityNotifications } from './maturity.util';
+import { maturedWines, maturityDate, maturityKey, notificationIdFor, planMaturityNotifications } from './maturity.util';
 import { makeWine } from './testing.fixtures';
 
 describe('maturity.util', () => {
@@ -39,5 +39,27 @@ describe('maturity.util', () => {
     ];
 
     expect(planMaturityNotifications(wines, now).map((n) => n.wineId)).toEqual(['soon', 'late']);
+  });
+
+  describe('maturedWines (carte « À noter »)', () => {
+    const added = new Date(2026, 11, 13, 18, 0).toISOString();
+    const wine = makeWine({ id: 'w', peakMaturityYear: 2027, addedAt: added, placements: [{ row: 0, col: 0 }] });
+
+    it('affiche le vin à partir du jour anniversaire de l’ajout, dans l’année d’apogée', () => {
+      expect(maturedWines([wine], new Date(2027, 11, 12, 23, 0))).toEqual([]);
+      expect(maturedWines([wine], new Date(2027, 11, 13, 7, 0)).map((item) => item.wine.id)).toEqual(['w']);
+    });
+
+    it('le retire après 30 jours, une fois vu, ou sans bouteille en cave', () => {
+      expect(maturedWines([wine], new Date(2028, 0, 20))).toEqual([]);
+      expect(maturedWines([wine], new Date(2027, 11, 14), new Set([maturityKey(wine)]))).toEqual([]);
+      expect(maturedWines([{ ...wine, placements: [] }], new Date(2027, 11, 14))).toEqual([]);
+    });
+
+    it('fait réapparaître le vin si son année d’apogée change', () => {
+      const seen = new Set([maturityKey(wine)]);
+      const moved = { ...wine, peakMaturityYear: 2028 };
+      expect(maturedWines([moved], new Date(2028, 11, 13, 12), seen).map((item) => item.wine.id)).toEqual(['w']);
+    });
   });
 });

@@ -35,7 +35,7 @@ Sélecteur numérique « − n + » lié à un contrôle (rangées/colonnes). En
 Choix du type de vin (rouge, blanc, rosé, champagne) avec bouteille illustrée. Entrées : `control` (obligatoire), `defaultValue` (présélection si le contrôle est vide), `row` (affichage en ligne, utilisé dans le formulaire d'ajout).
 
 #### `app-add-wine-form` — `AddWineFormComponent`
-Formulaire complet d'ajout/modification d'un vin (aperçu en direct, type, nom, domaine, millésime, apogée, région, cépage, prix, note, notes de dégustation, accords, quantité). Entrées : `form` (obligatoire, construit par `createWineForm`), `formId`, `maxQuantity`, `showQuantity`. Sortie : `formSubmit`.
+Formulaire complet d'ajout/modification d'un vin (aperçu en direct, type, nom, domaine, millésime, apogée, région, cépage, prix, note, notes de dégustation, accords, quantité). Les accords se choisissent dans une grille des 9 familles de plats (boutons `aria-pressed`, contrôle `pairingFamilies`), pré-cochées selon le type tant que la sélection n'a pas été personnalisée, plus un champ « Précisions » facultatif (`foodPairing`). Entrées : `form` (obligatoire, construit par `createWineForm`), `formId`, `maxQuantity`, `showQuantity`. Sortie : `formSubmit`.
 
 #### `app-select` — `SelectComponent`
 Liste de sélection d'une valeur, au même style que les champs de saisie (libellé en capitales, bordure 1,5 px). Entrées : `label`, `value`, `options` (`SelectOption[]` : `{value, label}`), `placeholder`. Sortie : `valueChange`. Liste **maison** (déclencheur + liste insérée sous le champ, clavier ↑ ↓ Entrée Échap, fermeture au clic extérieur) : la popover d'`ion-select` était mal positionnée dans les modales à crans.
@@ -56,13 +56,13 @@ Les deux formulaires empêchent le double envoi (`loading`), valident avant d'ap
 ### Cave
 
 #### `app-cellar-cell` — `CellarCellComponent`
-Case de la grille. Entrées : `positionLabel` (obligatoire, ex. « A3 »), `wineType`, `wineName`, `wineVintage`. Sortie : `cellTap`. `OnPush` ; couleur selon le type de vin, étiquette adaptée au thème sombre.
+Case de la grille. Entrées : `positionLabel` (obligatoire, ex. « A3 »), `wineType`, `wineName`, `wineVintage`, `highlighted` (contour qui pulse, repérage d'un accord), `dimmed` (case estompée pendant le repérage). Sortie : `cellTap`. `OnPush` ; couleur selon le type de vin, étiquette adaptée au thème sombre.
 
 #### `app-search-bar` — `SearchBarComponent`
 Barre de recherche avec compteur de résultats. Entrée : `items` (signal obligatoire, `SearchableItem[]`). Sortie : `queryChange` (signal `output`), émise **300 ms après la dernière frappe**. Le composant ne filtre rien lui-même : la page décide de l'affichage avec la même fonction `searchItems`.
 
 #### `app-wine-sheet-modal` — `WineSheetModalComponent`
-Fiche détaillée d'un vin : informations, étoiles de notation (demi-points), modification, retrait d'une bouteille.
+Fiche détaillée d'un vin : informations, étoiles de notation (demi-points), modification, retrait d'une bouteille. Avec `features.pairing`, elle affiche aussi « Se marie avec » / « À éviter » (calculés par `familiesForWineType` selon le type du vin). En `pairingMode` (repérage depuis l'accord, avec `pairingFamily`), le bas de la fiche propose « Ouvrir » et « Choisir une autre bouteille » : « Ouvrir » lance la notation habituelle (« Passer » possible), puis sort la bouteille de `coords` ; la note sert aussi d'avis sur l'accord.
 
 | Entrée / sortie | Rôle |
 |---|---|
@@ -82,6 +82,9 @@ Barre de recherche et bouton de filtres partagés par le Catalogue et la modéra
 
 #### `app-topbar-back-button` — `TopbarBackButtonComponent`
 Bouton retour rond partagé dans les barres de navigation des pages de réglages et de propositions. Entrée : `label`. Événement : `back`.
+
+#### `app-tasting-rating-modal` — `TastingRatingModalComponent`
+Notation d'une bouteille déjà ouverte (rappel, carte « À noter » du Dashboard), avec les mêmes étoiles que la fiche vin. Entrées : `tasting`, `isOpen` / `isOpenChange`. Fonctionne même si le vin a quitté la cave.
 
 #### `app-custom-modal` — `CustomModalComponent`
 Feuille modale Ionic à crans (*breakpoints*) avec projection de contenu : le contenu principal, et un pied de page via l'attribut `modal-footer`.
@@ -103,8 +106,10 @@ Feuille modale Ionic à crans (*breakpoints*) avec projection de contenu : le co
 | `AuthPage` | `auth/` | Bascule connexion/inscription, connexion Google (`loading` pour éviter les doubles appuis, annulation silencieuse) |
 | `PreferencePage` | `preference/` | Onboarding en 4 écrans : identité → vin préféré → taille de la cave (plafond `CAVE_MAX`) → confirmation. Écrit le profil avec `saveUserPreferences`, protège contre le double envoi, affiche un toast en cas d'échec |
 | `TabsPage` | `tabs/` | Barre d'onglets et balayage horizontal |
-| `HomePage` | `home/` | Tableau de bord : stock, valeur, vin star, taux de remplissage, note moyenne, répartition par type et par région. Montants et pourcentages formatés selon la langue (`Intl`). Le vin star suit le critère choisi (valeur affichée sous le nom, infobulle avec lien vers le réglage). Carte « Liste de souhaits » derrière `features.catalogue` |
-| `CavePage` | `cave/` | Grille de la cave, recherche, ajout de bouteille(s) : un appui sur une case vide ouvre le formulaire, les `quantity` bouteilles sont placées sur les cases libres à partir de la case touchée (parcours circulaire) |
+| `HomePage` | `home/` | Tableau de bord : carte « À noter » (bouteilles ouvertes non notées de la semaine, ouvre `app-tasting-rating-modal` ; aussi via `?rate=<id>` depuis le rappel), carte « Accord mets-vin » (recherche et 4 raccourcis choisis selon le type de vin préféré, derrière `features.pairing`), stock, valeur, vin star, taux de remplissage, note moyenne, répartition par type et par région. Montants et pourcentages formatés selon la langue (`Intl`). Le vin star suit le critère choisi (valeur affichée sous le nom, infobulle avec lien vers le réglage). Carte « Liste de souhaits » derrière `features.catalogue` |
+| `CavePage` | `cave/` | Grille de la cave, recherche, ajout de bouteille(s) : un appui sur une case vide ouvre le formulaire, les `quantity` bouteilles sont placées sur les cases libres à partir de la case touchée (parcours circulaire). En repérage (accord mets-vin) : bandeau « Repérez B1 », case mise en évidence, autres bouteilles estompées, fiche du vin (`app-wine-sheet-modal` en `pairingMode`) avec « Ouvrir » et « Choisir une autre bouteille » ; la fiche est fermée avant de quitter le repérage |
+| `PairingPage` | `pairing/` | Accord mets-vin, choix du plat : recherche avec suggestions (`searchDishes`), plats récents (mémorisés sur l'appareil), 9 familles, préparation facultative. Le bouton du bas compte les vins de la cave qui s'accordent (`countMatches`) |
+| `PairingResultsPage` | `pairing/` | Résultats : « Meilleur choix » (note en %, maturité, pastille « Votre type préféré », emplacement, « Pourquoi cet accord ? »), filtre « Prêts à boire », autres options. Sans vin au-dessus du seuil : le plus proche en cave et des idées du catalogue à ajouter à la liste de souhaits |
 | `CataloguePage` | `catalogue/` | <a id="catalogue"></a>Catalogue (communauté / mes fiches) : recherche, filtres (type, statut en boutons radio, région, tri) dans une modale, tuiles d'accès à la liste de souhaits et à « Mes propositions », suivi des propositions personnelles par statut (détail, motif de refus facultatif, retrait en attente, nouvel envoi après refus), fiche détaillée (`app-wine-sheet-modal` en `catalogueMode`), mise en cave, création de fiche personnelle et proposition au catalogue commun. La liste de vins est **recalculée par `refresh()`** à chaque changement de critère ou de donnée (pas à chaque cycle de détection). Les formulaires partagent `createWineForm`. Texte entièrement traduit (`CATALOGUE.*`) |
 | `SettingsPage` | `settings/` | Compte, cave (disposition, affichage grille/liste, alertes de maturité*), apparence (thème, langue) ; affiche l'entrée de modération du catalogue si l'utilisateur est Admin |
 | `CatalogueProposalsPage` | `settings/catalogue-proposals/` | Interface Admin : propositions à traiter / traitées, recherche et filtres, détail et navigation, correction avant publication, acceptation ou refus avec motif facultatif. Protégée par `catalogueAdminGuard` ; les règles Firestore font autorité |

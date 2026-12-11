@@ -8,6 +8,7 @@ import {
   omitUndefined,
   parseFoodPairing,
   ratingKeySuffix,
+  withoutDefaultFoodPairing,
 } from './wine.util';
 import { makeWine } from './testing.fixtures';
 
@@ -68,6 +69,18 @@ describe('wine.util', () => {
     expect(omitUndefined<Record<string, unknown>>({ a: 1, b: undefined, c: null, d: 0 })).toEqual({ a: 1, c: null, d: 0 });
   });
 
+  it('withoutDefaultFoodPairing retire les accords par défaut d\'un type, quelle que soit la casse', () => {
+    const labels: Record<string, string> = { 'WINE.FOOD_PAIRINGS.RED.RED_MEAT': 'Viandes rouges' };
+    const translate = (key: string) => labels[key] ?? key;
+    expect(withoutDefaultFoodPairing(['viandes rouges', 'Tiramisu'], translate)).toEqual(['Tiramisu']);
+  });
+
+  it('withoutDefaultFoodPairing reconnaît les accords par défaut dans toutes les langues', () => {
+    const labels: Record<string, string[]> = { 'WINE.FOOD_PAIRINGS.RED.RED_MEAT': ['Viandes rouges', 'Red meat'] };
+    const translate = (key: string) => labels[key] ?? [key];
+    expect(withoutDefaultFoodPairing(['Viandes rouges', 'red meat', 'Tiramisu'], translate)).toEqual(['Tiramisu']);
+  });
+
   describe('normalizeWine', () => {
     it('rejette les documents inexploitables', () => {
       expect(normalizeWine(null)).toBeNull();
@@ -89,6 +102,7 @@ describe('wine.util', () => {
         type: 'red',
         unitPrice: 0,
         description: '',
+        pairingFamilies: [],
         foodPairing: [],
         placements: [],
       });

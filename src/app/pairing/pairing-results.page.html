@@ -1,0 +1,180 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <div class="topbar results-topbar">
+      <app-topbar-back-button [label]="'COMMON.BACK' | transloco"></app-topbar-back-button>
+      @if (view) {
+        <button type="button" class="dish-pill" (click)="editDish()">
+          <span class="dish-pill__label">{{ dishLabel }}</span>
+          <span class="dish-pill__edit">{{ 'PAIRING.RESULTS.EDIT' | transloco }}</span>
+        </button>
+      }
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  @if (view; as v) {
+    @if (v.matches.length) {
+      <!-- ── Écran 3 : les vins de la cave qui s'accordent ── -->
+      <div class="pairing-heading">
+        <p>{{ 'PAIRING.RESULTS.IN_CAVE' | transloco }}</p>
+        <h1>{{ 'PAIRING.RESULTS.TITLE' | transloco: { count: v.matches.length } }}</h1>
+      </div>
+
+      <div class="segment" role="radiogroup" [attr.aria-label]="'PAIRING.RESULTS.FILTER_LABEL' | transloco">
+        <button type="button" role="radio" class="segment__option" [class.segment__option--on]="!onlyReady" [attr.aria-checked]="!onlyReady" (click)="onlyReady = false">
+          {{ 'PAIRING.RESULTS.FILTER_ALL' | transloco: { count: v.matches.length } }}
+        </button>
+        <button type="button" role="radio" class="segment__option" [class.segment__option--on]="onlyReady" [attr.aria-checked]="onlyReady" (click)="onlyReady = true">
+          {{ 'PAIRING.RESULTS.FILTER_READY' | transloco: { count: readyCount } }}
+        </button>
+      </div>
+
+      @if (best; as top) {
+        <article class="best" [attr.aria-label]="'PAIRING.RESULTS.BEST' | transloco">
+          <div class="best__hero" [style.background]="typeTint(top.wine.type)">
+            <img class="best__bottle" [src]="WINE_TYPE_CONFIG[top.wine.type].icon" alt="" aria-hidden="true" />
+            <div class="best__info">
+              <span class="best__tag">{{ 'PAIRING.RESULTS.BEST' | transloco }}</span>
+              <h2>{{ top.wine.name }}</h2>
+              <p>{{ top.wine.vintage || '—' }} · <span class="capitalize">{{ typeLabel(top.wine.type) }}</span>@if (top.wine.region) { · {{ top.wine.region }}}</p>
+            </div>
+            <div class="score-ring" role="img" [attr.aria-label]="'PAIRING.RESULTS.SCORE' | transloco: { score: top.score }" [style.background]="scoreRing(top.score)">
+              <div class="score-ring__inner" [style.background]="typeTint(top.wine.type)">
+                <span>{{ top.score }}<small>%</small></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="best__body">
+            <div class="badges">
+              @if (maturityKey(top.maturity); as key) {
+                <span class="badge" [class.badge--ok]="top.maturity === 'ready'" [class.badge--warn]="top.maturity !== 'ready'">
+                  {{ key | transloco: { year: top.wine.peakMaturityYear } }}
+                </span>
+              }
+              @if (top.favorite) {
+                <span class="badge badge--favorite">{{ 'PAIRING.RESULTS.FAVORITE' | transloco }}</span>
+              }
+              <span class="badge badge--neutral">{{ 'PAIRING.RESULTS.BOTTLES' | transloco: { count: top.wine.placements.length } }}</span>
+            </div>
+
+            <button type="button" class="why" [attr.aria-expanded]="whyOpen" (click)="whyOpen = !whyOpen">
+              <span>{{ 'PAIRING.RESULTS.WHY' | transloco }}</span>
+              <ion-icon [name]="whyOpen ? 'remove-outline' : 'add-outline'" aria-hidden="true"></ion-icon>
+            </button>
+            @if (whyOpen) {
+              <ul class="why__list">
+                @for (reason of reasonsOf(top); track reason) {
+                  <li>{{ reasonKey(reason) | transloco: { type: typeLabel(top.wine.type) } }}</li>
+                }
+              </ul>
+            }
+
+            <ion-button class="best__open" expand="block" shape="round" color="primary" (click)="openInCave(top.wine)">
+              <ion-icon slot="start" name="wine-outline" aria-hidden="true"></ion-icon>
+              {{ 'PAIRING.RESULTS.OPEN' | transloco }}
+            </ion-button>
+          </div>
+        </article>
+      } @else {
+        <p class="no-ready">{{ 'PAIRING.RESULTS.NO_READY' | transloco }}</p>
+      }
+
+      @if (others.length) {
+        <h2 class="section-label">{{ 'PAIRING.RESULTS.OTHERS' | transloco }}</h2>
+        <div class="rows">
+          @for (pairing of others; track pairing.wine.id) {
+            <button type="button" class="row" (click)="openInCave(pairing.wine)">
+              <span class="row__swatch" [style.background]="typeTint(pairing.wine.type)">
+                <img [src]="WINE_TYPE_CONFIG[pairing.wine.type].icon" alt="" aria-hidden="true" />
+              </span>
+              <span class="row__info">
+                <span class="row__name">{{ pairing.wine.name }}</span>
+                <span class="row__meta">{{ pairing.wine.region || typeLabel(pairing.wine.type) }} · {{ pairing.wine.vintage || '—' }}</span>
+                @if (maturityKey(pairing.maturity); as key) {
+                  <span class="badge" [class.badge--ok]="pairing.maturity === 'ready'" [class.badge--warn]="pairing.maturity !== 'ready'">
+                    {{ key | transloco: { year: pairing.wine.peakMaturityYear } }}
+                  </span>
+                }
+              </span>
+              <span class="row__score">
+                <strong>{{ pairing.score }}<small>%</small></strong>
+              </span>
+            </button>
+          }
+        </div>
+      }
+
+      @if (catalogueEnabled && v.ideas.length) {
+        <button type="button" class="more-ideas" (click)="goToCatalogue()">
+          <ion-icon name="library-outline" aria-hidden="true"></ion-icon>
+          <span>
+            <strong>{{ 'PAIRING.RESULTS.MORE_IDEAS' | transloco }}</strong>
+            {{ 'PAIRING.RESULTS.MORE_IDEAS_COUNT' | transloco: { count: v.ideas.length } }}
+          </span>
+        </button>
+      }
+    } @else {
+      <!-- ── Écran 5 : aucun vin ne convient ── -->
+      <div class="empty">
+        <div class="empty__icon"><ion-icon name="wine-outline" aria-hidden="true"></ion-icon></div>
+        <h1>{{ 'PAIRING.EMPTY.TITLE' | transloco }}</h1>
+        <p>{{ (v.closest ? 'PAIRING.EMPTY.TEXT' : 'PAIRING.EMPTY.TEXT_EMPTY_CAVE') | transloco }}</p>
+      </div>
+
+      @if (v.closest; as closest) {
+        <h2 class="section-label">{{ 'PAIRING.EMPTY.CLOSEST' | transloco }}</h2>
+        <button type="button" class="row" (click)="openInCave(closest.wine)">
+          <span class="row__swatch" [style.background]="typeTint(closest.wine.type)">
+            <img [src]="WINE_TYPE_CONFIG[closest.wine.type].icon" alt="" aria-hidden="true" />
+          </span>
+          <span class="row__info">
+            <span class="row__name">{{ closest.wine.name }}</span>
+            <span class="row__meta">{{ closest.wine.region || typeLabel(closest.wine.type) }} · {{ closest.wine.vintage || '—' }}</span>
+            <span class="badge badge--warn">{{ 'PAIRING.EMPTY.CLOSEST_BADGE' | transloco }}</span>
+          </span>
+          <span class="row__score">
+            <strong>{{ closest.score }}<small>%</small></strong>
+          </span>
+        </button>
+      }
+
+      @if (catalogueEnabled) {
+        <h2 class="section-label">{{ 'PAIRING.EMPTY.IDEAS' | transloco }}</h2>
+        @if (v.ideas.length) {
+          <div class="rows">
+            @for (idea of v.ideas; track idea.wine.id) {
+              <div class="row row--static">
+                <span class="row__swatch" [style.background]="typeTint(idea.wine.type)">
+                  <img [src]="WINE_TYPE_CONFIG[idea.wine.type].icon" alt="" aria-hidden="true" />
+                </span>
+                <span class="row__info">
+                  <span class="row__name">{{ idea.wine.name }}</span>
+                  <span class="row__meta">{{ idea.wine.region || typeLabel(idea.wine.type) }} · {{ idea.wine.vintage || '—' }}</span>
+                  <span class="badge badge--ok">{{ 'PAIRING.RESULTS.SCORE' | transloco: { score: idea.score } }}</span>
+                </span>
+                <button
+                  type="button"
+                  class="wish"
+                  [class.wish--on]="wishlist.has(idea.wine.id)"
+                  [attr.aria-pressed]="wishlist.has(idea.wine.id)"
+                  [attr.aria-label]="(wishlist.has(idea.wine.id) ? 'PAIRING.EMPTY.WISHLIST_REMOVE' : 'PAIRING.EMPTY.WISHLIST_ADD') | transloco: { name: idea.wine.name }"
+                  (click)="toggleWishlist(idea.wine)">
+                  <ion-icon [name]="wishlist.has(idea.wine.id) ? 'star' : 'star-outline'" aria-hidden="true"></ion-icon>
+                </button>
+              </div>
+            }
+          </div>
+          <p class="wish-note">{{ 'PAIRING.EMPTY.WISHLIST_COUNT' | transloco: { count: wishlistedIdeas } }}</p>
+        } @else {
+          <p class="wish-note">{{ 'PAIRING.EMPTY.NO_IDEAS' | transloco }}</p>
+        }
+
+        <ion-button expand="block" shape="round" fill="outline" class="outline-neutral catalogue-button" (click)="goToCatalogue()">
+          {{ 'PAIRING.EMPTY.CATALOGUE' | transloco }}
+        </ion-button>
+      }
+    }
+  }
+</ion-content>

@@ -1,3 +1,4 @@
+import { DishFamily } from '../types/DishFamily';
 import { WineType } from '../types/WineType';
 
 /**
@@ -14,6 +15,9 @@ export interface CatalogueWine {
   grapeVariety: string;
   unitPrice: number;
   description?: string;
+  /** Familles de plats qui s'accordent avec ce vin. */
+  pairingFamilies?: DishFamily[];
+  /** Précisions sur les accords, en texte libre. */
   foodPairing?: string[];
   rating?: number;
   peakMaturityYear?: number;

@@ -1,8 +1,9 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { IonicModule } from '@ionic/angular';
+import { ActivatedRoute, Router } from '@angular/router';
+import { IonicModule, NavController } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Observable, map } from 'rxjs';
 
@@ -16,9 +17,10 @@ import { CaveSlot, CellPlacement, UserWine } from '../core/models/wine.model';
 import { AuthService } from '../core/services/auth.service';
 import { CaveService } from '../core/services/cave.service';
 import { ToastService } from '../core/services/toast.service';
-import { WINE_TYPE_CONFIG, WineType } from '../core/types/WineType';
+import { DishFamily, dishFamilyLabelKey, dishLabelKey, findDish, isDishFamily } from '../core/types/DishFamily';
+import { WINE_TYPE_CONFIG } from '../core/types/WineType';
 import { errorCodeOf } from '../core/utils/error.util';
-import { findFreePlacements, formatPlacement } from '../core/utils/placement.util';
+import { comparePlacements, findFreePlacements, formatPlacement } from '../core/utils/placement.util';
 import { searchItems } from '../core/utils/search.util';
 
 /** Clés de traduction des erreurs d'ajout, selon le code d'erreur Firestore. */
@@ -52,6 +54,21 @@ export class CavePage implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly transloco = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly navCtrl = inject(NavController);
+
+  readonly WINE_TYPE_CONFIG = WINE_TYPE_CONFIG;
+
+  /** Repérage d'une bouteille pour un accord mets-vin (`cave?highlight=r-c&wine=…&family=…&dish=…`). */
+  highlight: { placement: CellPlacement; wineId: string; family: DishFamily | null; dishId: string | null } | null = null;
+  /** Fiche à ouvrir dès que la cave est chargée (`cave?open=<wineId>`, alerte d'apogée). */
+  private requestedWineId: string | null = null;
+  pullWine: UserWine | null = null;
+  isPullSheetOpen = false;
+  /** Action à lancer une fois la fiche réellement fermée (la retirer avant casse la modale). */
+  private afterPullSheetClose: (() => void) | null = null;
 
   /** Grille de la cave, regroupée par rangée. */
   gridRows$!: Observable<CaveSlot[][]>;
@@ -78,7 +95,28 @@ export class CavePage implements OnInit {
       .subscribe((wines) => {
         this.searchableItems = this.toSearchableItems(wines);
         this.refreshSearch();
+        this.resolveHighlight(wines);
+        this.openRequestedWine(wines);
       });
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const openId = params.get('open');
+      if (openId) {
+        this.requestedWineId = openId;
+        this.openRequestedWine(this.caveService.cave);
+        return;
+      }
+      const [row, col] = (params.get('highlight') ?? '').split('-').map(Number);
+      const wineId = params.get('wine');
+      if (!wineId || !Number.isInteger(row) || !Number.isInteger(col)) {
+        this.resetHighlight();
+        return;
+      }
+      const family = params.get('family');
+      this.highlight = { placement: { row, col }, wineId, family: isDishFamily(family) ? family : null, dishId: params.get('dish') };
+      this.pullWine = null;
+      this.resolveHighlight(this.caveService.cave);
+    });
 
     this.wineForm.controls.vintage.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -138,13 +176,141 @@ export class CavePage implements OnInit {
     return formatPlacement(slot);
   }
 
+  // ── Repérage (accord mets-vin) ────────────────────────────
+
+  isHighlighted(slot: CaveSlot): boolean {
+    const target = this.highlight?.placement;
+    return !!target && slot.row === target.row && slot.col === target.col;
+  }
+
+  isDimmed(slot: CaveSlot): boolean {
+    return !!this.highlight && !!slot.wine && !this.isHighlighted(slot);
+  }
+
+  get pullSlot(): string {
+    return formatPlacement(this.highlight?.placement);
+  }
+
+  /** Plat du repérage : nom du plat, sinon famille. */
+  get pullDishLabel(): string {
+    const highlight = this.highlight;
+    if (!highlight) return '';
+    const dish = findDish(highlight.dishId);
+    if (dish) return this.transloco.translate(dishLabelKey(dish.id));
+    return highlight.family ? this.transloco.translate(dishFamilyLabelKey(highlight.family)) : '';
+  }
+
+  /**
+   * Bouteille ouverte : une fois la fiche fermée, retour au Dashboard, en vidant les pages de
+   * l'accord de l'onglet (sinon « Retour » ou l'onglet ramèneraient aux résultats).
+   */
+  onBottleOpened(): void {
+    this.afterPullSheetClose = () => void this.navCtrl.navigateRoot('/home', { animated: false });
+  }
+
+  /** Retour aux résultats de l'accord pour choisir une autre bouteille. */
+  chooseAnother(): void {
+    const highlight = this.highlight;
+    this.closePullSheet(() => {
+      if (highlight?.family) {
+        void this.router.navigate(['/home/pairing/results'], {
+          queryParams: { family: highlight.family, dish: highlight.dishId ?? undefined },
+        });
+      } else {
+        this.location.back();
+      }
+    });
+  }
+
+  /** Bouton « × » du bandeau de repérage. */
+  exitHighlight(): void {
+    this.closePullSheet();
+  }
+
+  /** La fiche s'est fermée (bouton, geste ou fermeture demandée) : on quitte le repérage. */
+  onPullSheetChange(open: boolean): void {
+    if (open) return;
+    const next = this.afterPullSheetClose;
+    this.afterPullSheetClose = null;
+    void this.finishHighlight().then(() => next?.());
+  }
+
+  /**
+   * Ferme la fiche, puis lance `then` une fois la fermeture terminée (voir `onPullSheetChange`).
+   * Sans fiche ouverte, termine tout de suite.
+   */
+  private closePullSheet(then?: () => void): void {
+    if (!this.isPullSheetOpen) {
+      void this.finishHighlight().then(() => then?.());
+      return;
+    }
+    this.afterPullSheetClose = then ?? null;
+    this.isPullSheetOpen = false;
+  }
+
+  /** Retire les paramètres de l'adresse, pour que l'onglet Ma cave ne rouvre pas la fiche au retour. */
+  private async finishHighlight(): Promise<void> {
+    if (!this.highlight) return;
+    this.resetHighlight();
+    await this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+  }
+
+  cellId(slot: CaveSlot): string {
+    return `cave-cell-${slot.row}-${slot.col}`;
+  }
+
+  private resolveHighlight(wines: readonly UserWine[]): void {
+    const highlight = this.highlight;
+    // On attend la première lecture de la cave (une cave vide doit aussi donner « introuvable »).
+    if (!highlight || this.pullWine || !this.caveService.isLoaded) return;
+    const wine = wines.find((candidate) => candidate.id === highlight.wineId);
+    const stillThere = wine?.placements.some((p) => p.row === highlight.placement.row && p.col === highlight.placement.col);
+    if (!wine || !stillThere) {
+      void this.toastService.error(this.transloco.translate('PAIRING.CAVE.NOT_FOUND'));
+      void this.finishHighlight();
+      return;
+    }
+    this.pullWine = wine;
+    this.isPullSheetOpen = true;
+    // La grille doit être rendue avant de pouvoir faire défiler jusqu'à la case.
+    setTimeout(() => {
+      document
+        .getElementById(`cave-cell-${highlight.placement.row}-${highlight.placement.col}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 350);
+  }
+
+  /** Ouvre la fiche demandée par `?open=<wineId>` (Dashboard, notification d'apogée), sur sa première bouteille. */
+  private openRequestedWine(wines: readonly UserWine[]): void {
+    const wineId = this.requestedWineId;
+    if (!wineId || !this.caveService.isLoaded) return;
+    this.requestedWineId = null;
+    // On retire le paramètre : revenir sur l'onglet Ma cave ne doit pas rouvrir la fiche.
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+
+    const wine = wines.find((candidate) => candidate.id === wineId);
+    const placement = wine ? [...wine.placements].sort(comparePlacements)[0] : undefined;
+    if (!wine || !placement) {
+      void this.toastService.error(this.transloco.translate('CAVE.WINE_NOT_FOUND'));
+      return;
+    }
+    this.wine = wine;
+    this.coords = { row: placement.row, col: placement.col };
+    this.isSheetOpen = true;
+    setTimeout(() => document.getElementById(`cave-cell-${placement.row}-${placement.col}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
+  }
+
+  private resetHighlight(): void {
+    this.highlight = null;
+    this.pullWine = null;
+    this.isPullSheetOpen = false;
+  }
+
   // ── Ajout d'un vin ────────────────────────────────────────
 
   openAddWineSheet(row: number, col: number): void {
-    const defaultFoodPairing = this.getDefaultFoodPairing(WineType.RED);
-
     this.newWineCoords = { row, col };
-    this.wineForm.reset(emptyWineFormValue(defaultFoodPairing));
+    this.wineForm.reset(emptyWineFormValue());
     this.wineForm.controls.quantity.setValidators(this.quantityValidators());
     this.wineForm.controls.quantity.updateValueAndValidity();
     this.isAddWineSheetOpen = true;
@@ -213,10 +379,6 @@ export class CavePage implements OnInit {
 
   private quantityValidators() {
     return [Validators.required, Validators.min(1), Validators.max(this.maxNewWineQuantity)];
-  }
-
-  private getDefaultFoodPairing(type: WineType): string {
-    return WINE_TYPE_CONFIG[type].defaultFoodPairing.map((key) => this.transloco.translate(key)).join(', ');
   }
 
   private addWineErrorKey(error: unknown): string {

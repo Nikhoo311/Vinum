@@ -5,11 +5,11 @@
   (didDismiss)="handleDidDismiss()"
   [initialBreakpoint]="initialBreakpoint"
   [breakpoints]="breakpoints"
+  [expandToScroll]="false"
   mode="ios">
   <ng-template>
     <div
       class="sheet-layout"
-      [style.--sheet-footer-offset]="footerOffset"
       [style.background]="background ?? 'var(--mc-bg-main, var(--bg))'">
       <div class="sheet-footer" [class.sheet-footer--transparent]="!footerHasBackground">
         <ng-content select="[modal-footer]"></ng-content>

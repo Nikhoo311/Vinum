@@ -1,8 +1,10 @@
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 
 import { UserWine } from '../models/wine.model';
+import { DishFamily } from '../types/DishFamily';
 import { WineType } from '../types/WineType';
-import { formatFoodPairing, isHalfStep, parseFoodPairing } from '../utils/wine.util';
+import { defaultPairingFamilies, parsePairingFamilies } from '../utils/pairing.util';
+import { formatFoodPairing, isHalfStep, parseFoodPairing, withoutDefaultFoodPairing } from '../utils/wine.util';
 
 /** Bornes de validation du formulaire d'un vin (alignées sur les règles Firestore). */
 export const WINE_FORM_LIMITS = {
@@ -48,6 +50,9 @@ export function createWineForm(fb: FormBuilder) {
     unitPrice: [null as number | null, [Validators.required, Validators.min(0)]],
     rating: [null as number | null, [Validators.min(0), Validators.max(5), halfStepRating]],
     description: ['', Validators.maxLength(WINE_FORM_LIMITS.descriptionMax)],
+    /** Familles de plats cochées (pré-cochées selon le type, voir `defaultPairingFamilies`). */
+    pairingFamilies: [defaultPairingFamilies(WineType.RED) as DishFamily[]],
+    /** Précisions facultatives en texte libre (ex. « tiramisu, crème brûlée »). */
     foodPairing: ['', Validators.maxLength(WINE_FORM_LIMITS.foodPairingMax)],
     quantity: [1, [Validators.required, Validators.min(1)]],
   });
@@ -59,7 +64,16 @@ export type WineFormValue = ReturnType<WineForm['getRawValue']>;
 /** Informations d'un vin saisies dans le formulaire (hors propriétaire et emplacements). */
 export type WineDetails = Pick<
   UserWine,
-  'type' | 'name' | 'domain' | 'region' | 'vintage' | 'grapeVariety' | 'unitPrice' | 'description' | 'foodPairing'
+  | 'type'
+  | 'name'
+  | 'domain'
+  | 'region'
+  | 'vintage'
+  | 'grapeVariety'
+  | 'unitPrice'
+  | 'description'
+  | 'pairingFamilies'
+  | 'foodPairing'
 > &
   Partial<Pick<UserWine, 'rating' | 'peakMaturityYear'>>;
 
@@ -74,6 +88,7 @@ export function wineDetailsFromForm(value: WineFormValue): WineDetails {
     grapeVariety: (value.grapeVariety ?? '').trim(),
     unitPrice: Number(value.unitPrice),
     description: (value.description ?? '').trim(),
+    pairingFamilies: parsePairingFamilies(value.pairingFamilies),
     foodPairing: parseFoodPairing(value.foodPairing),
   };
 
@@ -84,8 +99,8 @@ export function wineDetailsFromForm(value: WineFormValue): WineDetails {
   return details;
 }
 
-/** Valeurs initiales du formulaire pour un nouveau vin. */
-export function emptyWineFormValue(defaultFoodPairing: string): WineFormValue {
+/** Valeurs initiales du formulaire pour un nouveau vin (familles pré-cochées pour un rouge). */
+export function emptyWineFormValue(): WineFormValue {
   return {
     type: WineType.RED,
     name: '',
@@ -97,13 +112,18 @@ export function emptyWineFormValue(defaultFoodPairing: string): WineFormValue {
     unitPrice: null,
     rating: null,
     description: '',
-    foodPairing: defaultFoodPairing,
+    pairingFamilies: defaultPairingFamilies(WineType.RED),
+    foodPairing: '',
     quantity: 1,
   };
 }
 
-/** Valeurs du formulaire pré-remplies avec un vin existant. */
-export function wineFormValueFrom(wine: UserWine): WineFormValue {
+/**
+ * Valeurs du formulaire pré-remplies avec un vin existant. Avec `translate`, les accords par défaut
+ * d'un type écrits en texte sur une ancienne fiche ne sont pas repris en précisions.
+ */
+export function wineFormValueFrom(wine: UserWine, translate?: (key: string) => string | readonly string[]): WineFormValue {
+  const foodPairing = translate ? withoutDefaultFoodPairing(wine.foodPairing, translate) : wine.foodPairing;
   return {
     type: wine.type,
     name: wine.name,
@@ -115,7 +135,8 @@ export function wineFormValueFrom(wine: UserWine): WineFormValue {
     unitPrice: wine.unitPrice,
     rating: wine.rating ?? null,
     description: wine.description ?? '',
-    foodPairing: formatFoodPairing(wine.foodPairing),
+    pairingFamilies: [...wine.pairingFamilies],
+    foodPairing: formatFoodPairing(foodPairing),
     quantity: wine.placements.length,
   };
 }

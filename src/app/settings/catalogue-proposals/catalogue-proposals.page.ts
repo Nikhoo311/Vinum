@@ -22,6 +22,7 @@ import { CatalogueService } from '../../core/services/catalogue.service';
 import { ToastService } from '../../core/services/toast.service';
 import { WINE_TYPE_CONFIG, WINE_TYPES, WineType } from '../../core/types/WineType';
 import { createWineForm, wineDetailsFromForm, wineFormValueFrom } from '../../core/forms/wine-form';
+import { translateInAllLangs } from '../../core/utils/i18n.util';
 import { UserWine } from '../../core/models/wine.model';
 import { proposalToUserWine } from '../../core/utils/catalogue.util';
 import { normalizeSearchText } from '../../core/utils/search.util';
@@ -281,7 +282,7 @@ export class CatalogueProposalsPage implements OnInit {
   }
 
   startEditing(proposal: CatalogueProposal): void {
-    this.editForm.reset(wineFormValueFrom(proposalToUserWine(proposal)));
+    this.editForm.reset(wineFormValueFrom(proposalToUserWine(proposal), translateInAllLangs(this.transloco)));
     this.editing = true;
   }
 
@@ -394,6 +395,7 @@ export class CatalogueProposalsPage implements OnInit {
       grapeVariety: proposal.grapeVariety,
       unitPrice: proposal.unitPrice,
       ...(proposal.description === undefined ? {} : { description: proposal.description }),
+      ...(proposal.pairingFamilies === undefined ? {} : { pairingFamilies: proposal.pairingFamilies }),
       ...(proposal.foodPairing === undefined ? {} : { foodPairing: proposal.foodPairing }),
       ...(proposal.rating === undefined ? {} : { rating: proposal.rating }),
       ...(proposal.peakMaturityYear === undefined ? {} : { peakMaturityYear: proposal.peakMaturityYear }),

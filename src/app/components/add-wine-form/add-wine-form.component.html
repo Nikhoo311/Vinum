@@ -22,7 +22,24 @@
     <app-input [label]="'CAVE.ADD_WINE.RATING' | transloco" [control]="form.controls['rating']" [showRequirement]="true" type="number" [min]="0" [max]="5" [step]="0.5" placeholder="5"></app-input>
   </div>
   <app-text-area-input [label]="'CAVE.ADD_WINE.FLAVOR_NOTES' | transloco" [control]="form.controls['description']" [placeholder]="'CAVE.ADD_WINE.FLAVOR_NOTES_PLACEHOLDER' | transloco"></app-text-area-input>
-  <app-input [label]="'CAVE.ADD_WINE.FOOD_PAIRING' | transloco" [control]="form.controls['foodPairing']" [showRequirement]="true" [placeholder]="'CAVE.ADD_WINE.FOOD_PAIRING_PLACEHOLDER' | transloco"></app-input>
+  <fieldset class="pairing-families">
+    <legend class="input-label">{{ 'CAVE.ADD_WINE.FOOD_PAIRING' | transloco }}</legend>
+    <p class="pairing-families__hint">{{ 'CAVE.ADD_WINE.FOOD_PAIRING_HINT' | transloco }}</p>
+    <div class="pairing-families__grid">
+      @for (item of familyOptions; track item.id) {
+        <button
+          type="button"
+          class="pairing-family"
+          [class.pairing-family--on]="isFamilySelected(item.id)"
+          [attr.aria-pressed]="isFamilySelected(item.id)"
+          (click)="toggleFamily(item.id)">
+          <ion-icon [name]="item.icon" aria-hidden="true"></ion-icon>
+          <span>{{ item.labelKey | transloco }}</span>
+        </button>
+      }
+    </div>
+  </fieldset>
+  <app-input [label]="'CAVE.ADD_WINE.FOOD_PAIRING_DETAILS' | transloco" [control]="form.controls['foodPairing']" [showRequirement]="true" [placeholder]="'CAVE.ADD_WINE.FOOD_PAIRING_PLACEHOLDER' | transloco"></app-input>
   @if (showsFirstSlot) {
     <app-select [label]="'CATALOGUE.FIRST_SLOT' | transloco" [control]="firstSlotControl!" [options]="firstSlotOptions"></app-select>
     <p class="add-wine-form__slot-hint">{{ 'CATALOGUE.SLOT_HINT' | transloco }}</p>

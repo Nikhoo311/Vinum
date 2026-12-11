@@ -49,7 +49,8 @@ interface UserWine {
   peakMaturityYear?: number;  // année d'apogée, postérieure au millésime
   addedAt?: string;           // date d'ajout (ISO 8601) ; absente des anciennes fiches
   description: string;        // notes de dégustation
-  foodPairing: string[];      // accords mets-vins
+  pairingFamilies: DishFamily[]; // familles de plats cochées dans le formulaire (source des accords)
+  foodPairing: string[];      // précisions facultatives en texte libre
   placements: CellPlacement[];
 }
 
@@ -82,11 +83,19 @@ users/{uid}                          ← profil (User)
 
 users/{uid}/wine/{wineId}            ← une fiche par vin (UserWine, sans `id` redondant)
   ownerId, isCustom, name, domain, region, vintage, type,
-  unitPrice, description, foodPairing[], placements[{row, col}],
+  unitPrice, description, pairingFamilies[], foodPairing[], placements[{row, col}],
   [appellation], [grapeVariety], [rating], [peakMaturityYear], [addedAt], [wineCatalogueId]
 
+users/{uid}/tastings/{id}            ← bouteille ouverte (Tasting) : historique des notes, gardé après le départ du vin
+  wineId, name, type, vintage, region, openedAt (ISO 8601),
+  [rating], [ratedAt], [remindAt], [family], [dishId]   — après création, seuls rating, ratedAt et remindAt (« Plus tard ») changent
+
+users/{uid}/pairings/{id}            ← avis sur un accord mets-vin (PairingFeedback, déduit de la note donnée à l'ouverture), jamais modifié
+  wineId, family ('red_meat' | 'poultry' | 'fish' | 'seafood' | 'cheese' | 'vegetarian' | 'spicy' | 'aperitif' | 'dessert'),
+  verdict ('miss' | 'ok' | 'great'), createdAt (ISO 8601)
+
 users/{uid}/catalogue/{id}           ← fiche personnelle du catalogue (CatalogueWineData)
-  name, domain, region, vintage, type, grapeVariety, unitPrice, description, foodPairing[],
+  name, domain, region, vintage, type, grapeVariety, unitPrice, description, [pairingFamilies[]], foodPairing[],
   [rating], [peakMaturityYear]
 
 catalogueProposals/{id}              ← proposition au catalogue commun
@@ -97,7 +106,7 @@ admins/{uid}                          ← autorisation d'administration (créée
   enabled: true
 ```
 
-La liste de souhaits n'est pas dans Firestore : elle est enregistrée sur l'appareil (voir [Services](SERVICES.md#catalogueservice)). Une fiche mise en cave depuis le catalogue garde le lien dans `wineCatalogueId`.
+Les plats récents de l'accord mets-vin sont, eux aussi, enregistrés sur l'appareil ([PairingService](SERVICES.md#pairingservice)). La liste de souhaits n'est pas dans Firestore : elle est enregistrée sur l'appareil (voir [Services](SERVICES.md#catalogueservice)). Une fiche mise en cave depuis le catalogue garde le lien dans `wineCatalogueId`.
 
 Une proposition refusée est conservée avec son statut, l'identifiant de l'administrateur, l'horodatage et un motif facultatif. Une proposition acceptée est publiée dans `catalogue/{id}` en conservant le même identifiant ; le document publié ne contient pas les métadonnées privées de la proposition.
 
@@ -143,4 +152,5 @@ Calculées en un seul passage par `computeCaveStats` :
 - `createdAt` sous forme de Timestamp/`Date` → chaîne ISO ;
 - dimensions de cave invalides → valeurs par défaut ;
 - `foodPairing` ou `placements` mal formés → éléments invalides ignorés ;
+- `pairingFamilies` absent (fiche antérieure au champ) → familles reconnues dans le texte `foodPairing` (`resolvePairingFamilies`) ; familles inconnues ignorées ;
 - fiche sans `name` ou avec un `type` inconnu → ignorée (non affichée).

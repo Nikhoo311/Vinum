@@ -16,7 +16,7 @@ La majeure partie de la logique est volontairement placée dans des **modules pu
 
 | Niveau | Fichiers | Ce qui est couvert |
 |---|---|---|
-| Logique pure | `core/utils/*.util.spec.ts` (10 fichiers, 91 tests) | Placements et redimensionnement, statistiques, normalisation des vins et profils, préférences, erreurs, recherche, catalogue, vin star |
+| Logique pure | `core/utils/*.util.spec.ts` (11 fichiers) | Placements et redimensionnement, statistiques, normalisation des vins et profils, préférences, erreurs, recherche, catalogue, vin star, accord mets-vin |
 | Gardes | `guards/auth.guard.spec.ts` | Redirections des trois gardes selon l'état de l'utilisateur (`TestBed` avec `AuthService` et `Router` simulés) |
 | Composant | `components/search-bar/search-bar.component.spec.ts` | Debounce de 300 ms, dernière frappe seule, `clear()` |
 | Contrôles de cohérence | `scripts/check-i18n.mjs`, `scripts/check-icons.mjs` | Traductions et icônes |

@@ -61,3 +61,45 @@ export function planMaturityNotifications(wines: readonly UserWine[], now: Date)
 
   return planned.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, MAX_SCHEDULED_NOTIFICATIONS);
 }
+
+/** Un vin arrivé à son apogée reste dans la carte « À noter » du Dashboard pendant ce nombre de jours. */
+export const MATURITY_CARD_DAYS = 30;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Clé « vue » d'une alerte : changer l'année d'apogée fait réapparaître le vin. */
+export function maturityKey(wine: Pick<UserWine, 'id' | 'peakMaturityYear'>): string {
+  return `${wine.id ?? ''}:${wine.peakMaturityYear ?? ''}`;
+}
+
+export interface MaturedWine {
+  wine: UserWine;
+  /** Jour de l'alerte (même calcul que la notification). */
+  at: Date;
+}
+
+/**
+ * Vins à signaler sur le Dashboard : encore en cave, dont l'alerte de maturité est tombée il y a
+ * moins de `days` jours et que l'utilisateur n'a pas encore ouverts depuis la carte ou la
+ * notification. Les plus récents d'abord. (Ajouté le 13/12/2026, apogée 2027 → affiché à partir
+ * du 13/12/2027.)
+ */
+export function maturedWines(
+  wines: readonly UserWine[],
+  now: Date,
+  seen: ReadonlySet<string> = new Set(),
+  days = MATURITY_CARD_DAYS,
+): MaturedWine[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const limit = today.getTime() - days * DAY_MS;
+  const result: MaturedWine[] = [];
+  for (const wine of wines) {
+    const peak = wine.peakMaturityYear;
+    if (!wine.id || !Number.isInteger(peak) || (wine.placements?.length ?? 0) === 0 || seen.has(maturityKey(wine))) continue;
+    const at = maturityDate(wine.addedAt, peak as number);
+    // On compare des jours : le vin apparaît dès le matin du jour de l'alerte.
+    const day = new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+    if (day <= today.getTime() && day >= limit) result.push({ wine, at });
+  }
+  return result.sort((a, b) => b.at.getTime() - a.at.getTime());
+}

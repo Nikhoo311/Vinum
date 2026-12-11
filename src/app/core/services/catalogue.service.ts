@@ -53,7 +53,9 @@ export class CatalogueService {
       if (!uid) return of<CatalogueWine[]>([]);
 
       return this.watchWines(['catalogue'], 'Lecture du catalogue commun impossible :');
-    })
+    }),
+    // Partagé entre le Dashboard (liste de souhaits) et le Catalogue : un seul écouteur Firestore.
+    shareReplay({ bufferSize: 1, refCount: true })
   );
 
   /** Fiches personnelles de l'utilisateur connecté (vide si déconnecté ou en cas d'erreur de lecture). */
@@ -64,7 +66,9 @@ export class CatalogueService {
       if (!uid) return of<CatalogueWine[]>([]);
 
       return this.watchWines(['users', uid, 'catalogue'], 'Lecture des fiches personnelles impossible :');
-    })
+    }),
+    // Partagé entre le Dashboard (liste de souhaits) et le Catalogue : un seul écouteur Firestore.
+    shareReplay({ bufferSize: 1, refCount: true })
   );
 
   /** Indique si l'utilisateur courant possède une entrée d'administration créée côté console. */
@@ -217,6 +221,7 @@ export class CatalogueService {
       grapeVariety: wine.grapeVariety,
       unitPrice: wine.unitPrice,
       ...(wine.description === undefined ? {} : { description: wine.description }),
+      ...(wine.pairingFamilies === undefined ? {} : { pairingFamilies: wine.pairingFamilies }),
       ...(wine.foodPairing === undefined ? {} : { foodPairing: wine.foodPairing }),
       ...(wine.rating === undefined ? {} : { rating: wine.rating }),
       ...(wine.peakMaturityYear === undefined ? {} : { peakMaturityYear: wine.peakMaturityYear }),
@@ -309,6 +314,7 @@ export class CatalogueService {
       wineCatalogueId: wine.id,
       isCustom,
       description: data.description ?? '',
+      pairingFamilies: data.pairingFamilies ?? [],
       foodPairing: data.foodPairing ?? [],
       placements,
     });
@@ -390,6 +396,7 @@ export class CatalogueService {
             grapeVariety: wine.grapeVariety,
             unitPrice: wine.unitPrice,
             ...(wine.description === undefined ? {} : { description: wine.description }),
+            ...(wine.pairingFamilies === undefined ? {} : { pairingFamilies: wine.pairingFamilies }),
             ...(wine.foodPairing === undefined ? {} : { foodPairing: wine.foodPairing }),
             ...(wine.rating === undefined ? {} : { rating: wine.rating }),
             ...(wine.peakMaturityYear === undefined ? {} : { peakMaturityYear: wine.peakMaturityYear }),
@@ -408,6 +415,7 @@ export class CatalogueService {
         grapeVariety: correctedWine.grapeVariety,
         unitPrice: correctedWine.unitPrice,
         description: correctedWine.description ?? '',
+        pairingFamilies: correctedWine.pairingFamilies ?? [],
         foodPairing: correctedWine.foodPairing ?? [],
         rating: correctedWine.rating ?? deleteField(),
         peakMaturityYear: correctedWine.peakMaturityYear ?? deleteField(),
