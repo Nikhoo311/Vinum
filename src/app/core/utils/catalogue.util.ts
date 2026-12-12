@@ -139,6 +139,15 @@ export function listFreeSlots(rows: number, cols: number, cave: readonly UserWin
     .map(({ row, col }) => ({ row, col, label: formatPlacement({ row, col }) }));
 }
 
+/**
+ * Premier emplacement d'une mise en cave : la case demandée si elle est encore libre, sinon la
+ * première case libre (`taken` signale alors que la case demandée n'est plus disponible).
+ */
+export function pickFirstSlot(freeSlots: readonly FreeSlot[], requested: string | null): { label: string; taken: boolean } {
+  if (requested && freeSlots.some((slot) => slot.label === requested)) return { label: requested, taken: false };
+  return { label: freeSlots[0]?.label ?? '', taken: !!requested };
+}
+
 /** Vins de la liste de souhaits, dans l'ordre du catalogue. */
 export function pickWishlisted(wines: readonly CatalogueWine[], wishlist: ReadonlySet<string>): CatalogueWine[] {
   return wines.filter((wine) => wishlist.has(wine.id));

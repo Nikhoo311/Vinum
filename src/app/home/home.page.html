@@ -232,7 +232,7 @@
       <!-- Accord mets-vin : tout en bas du Dashboard. -->
       @if (features.pairing) {
         <ion-col size="12">
-          <ion-card class="bento-card pairing-card" [class.pairing-card--new]="showPairingNew" (click)="discoverPairing()">
+          <ion-card class="bento-card pairing-card" (click)="discoverPairing()">
             <div class="pairing-card__head">
               <ion-card-title class="bento-label">{{ 'PAIRING.HOME.LABEL' | transloco }}</ion-card-title>
               @if (showPairingNew) {

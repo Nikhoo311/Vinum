@@ -156,6 +156,108 @@
   }
 }
 
+.wine-empty--selected {
+  --border-style: solid;
+  --border-color: var(--mc-wine-red);
+  --background: color-mix(in srgb, var(--mc-wine-red) 8%, transparent);
+}
+
+// ── Choix de la source (appui sur une case vide) ─────────
+// En-tête de la feuille de choix : titre centré sur la croix de fermeture de app-custom-modal
+// (placée à 0.5rem du haut ; on annule donc la marge haute du contenu, --padding-top).
+.add-choice-header {
+  display: flex;
+  align-items: center;
+  height: var(--close-size);
+  margin: calc(0.5rem - var(--padding-top)) 0 1rem;
+  padding-right: 2.5rem;
+  --close-size: 3.5rem; // hauteur du bouton de fermeture
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+}
+
+.add-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0 0 0.875rem;
+  padding: 1rem;
+  border: 1.5px solid transparent;
+  border-radius: var(--mc-radius-card);
+  background: var(--mc-bg-card);
+  color: var(--mc-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:active:not(:disabled) {
+    transform: scale(0.99);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mc-wine-red);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &__icon {
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    flex: none;
+    place-items: center;
+    border-radius: 1rem;
+    background: var(--mc-wine-red);
+    color: #faf7f2;
+    font-size: 1.5rem;
+  }
+
+  &__text {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  &__title {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  &__hint {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: color-mix(in srgb, var(--mc-text-secondary) 65%, var(--mc-text-primary));
+  }
+
+  &__chevron {
+    flex: none;
+    font-size: 1.25rem;
+    color: var(--mc-wine-on-surface);
+  }
+
+  &--outline {
+    border-color: var(--mc-border);
+    background: transparent;
+
+    .add-choice__icon {
+      background: var(--mc-bg-card);
+      color: var(--mc-wine-on-surface);
+    }
+  }
+}
+
 // ── Repérage d'une bouteille (accord mets-vin) ───────────
 
 .locate-banner {

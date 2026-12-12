@@ -8,6 +8,7 @@ import {
   filterCatalogue,
   listFreeSlots,
   listRegions,
+  pickFirstSlot,
   proposalToUserWine,
   toCatalogueWine,
   wishlistTotal,
@@ -37,6 +38,29 @@ const NO_FILTER: CatalogueCriteria = {
 };
 
 describe('catalogue.util', () => {
+  describe('pickFirstSlot', () => {
+    const free = [
+      { row: 0, col: 0, label: 'A1' },
+      { row: 1, col: 2, label: 'B3' },
+    ];
+
+    it('retient la case demandée si elle est libre', () => {
+      expect(pickFirstSlot(free, 'B3')).toEqual({ label: 'B3', taken: false });
+    });
+
+    it('propose la première case libre si la case demandée est occupée', () => {
+      expect(pickFirstSlot(free, 'C2')).toEqual({ label: 'A1', taken: true });
+    });
+
+    it('propose la première case libre sans case demandée', () => {
+      expect(pickFirstSlot(free, null)).toEqual({ label: 'A1', taken: false });
+    });
+
+    it('renvoie un libellé vide quand la cave est pleine', () => {
+      expect(pickFirstSlot([], null)).toEqual({ label: '', taken: false });
+    });
+  });
+
   it('adapte une proposition pour la fiche détaillée de vin', () => {
     const proposal: CatalogueProposal = {
       id: 'proposal-1',

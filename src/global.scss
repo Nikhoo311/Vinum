@@ -207,6 +207,12 @@ ion-alert {
   } 
 }
 
+// « Abandonner la mise en cave ? » : « Continuer » en couleur de texte, « Abandonner » en rouge.
+ion-alert.discard-add-alert .alert-button.alert-button-role-cancel {
+  color: var(--mc-text-primary);
+  font-weight: bold;
+}
+
 ion-alert.requeue-proposal-alert::part(button):first-of-type {
   border: 1px solid var(--mc-border);
   border-radius: var(--mc-radius-pill);

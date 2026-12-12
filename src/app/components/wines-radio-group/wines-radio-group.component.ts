@@ -42,6 +42,7 @@ export class WinesRadioGroupComponent implements OnInit {
   }
 
   select(value: string): void {
+    if (value !== this.control?.value) this.control?.markAsDirty();
     this.control?.setValue(value);
     this.control?.markAsTouched();
   }

@@ -10,8 +10,8 @@
    * Couleurs Ionic
    * ========= */
 
-  --ion-background-color: #FAF7F2;
-  --ion-background-color-rgb: 250, 247, 242;
+  --ion-background-color: #F2EEE7;
+  --ion-background-color-rgb: 242, 238, 231;
 
   --ion-text-color: #2B2B2E;
   --ion-text-color-rgb: 43, 43, 46;
@@ -45,12 +45,12 @@
    * Tokens MaCave
    * ========= */
 
-  --mc-bg-main: #FAF7F2;
-  --mc-bg-card: #F1ECE3;
-  --mc-border: #E4E1DC;
+  --mc-bg-main: #F2EEE7;
+  --mc-bg-card: #E9E3D8;
+  --mc-border: #D9D3C8;
 
   --mc-text-primary: #2B2B2E;
-  --mc-text-secondary: #7A7670;
+  --mc-text-secondary: #6B6761;
 
   --mc-accent: #3F3F46;
 
@@ -59,7 +59,10 @@
   --mc-wine-red-light: #8B3A48;
 
   --mc-goulot: #C0392B;
-  --mc-label-bg: #FAF7F2;
+
+  /* Bordeaux lisible sur le fond ou une carte (éclairci en mode sombre). */
+  --mc-wine-on-surface: var(--mc-wine-red);
+  --mc-label-bg: #F2EEE7;
 
   --bg: var(--mc-bg-main);
   --card: var(--mc-bg-card);
@@ -152,6 +155,8 @@ body.dark {
 
   --mc-accent: #A39A8C;
   --mc-label-bg: #27221C;
+
+  --mc-wine-on-surface: #E7A9B4;
 
   /* Alias de variables */
   --bg: var(--mc-bg-main);

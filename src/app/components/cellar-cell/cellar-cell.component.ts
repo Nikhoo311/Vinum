@@ -19,6 +19,8 @@ export class CellarCellComponent {
   @Input() wineVintage: number | null = null;
   /** Case mise en évidence (bouteille à sortir pour un accord mets-vin). */
   @Input() highlighted = false;
+  /** Case vide choisie pour un ajout (modale de choix ouverte). */
+  @Input() selected = false;
   /** Case estompée pendant le repérage d'une autre bouteille. */
   @Input() dimmed = false;
   @Output() cellTap = new EventEmitter<void>();

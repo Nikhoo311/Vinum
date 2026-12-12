@@ -7,14 +7,18 @@ import { IonicModule, NavController } from '@ionic/angular';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Observable, map } from 'rxjs';
 
+import { environment } from '../../environments/environment';
+
 import { AddWineFormComponent } from '../components/add-wine-form/add-wine-form.component';
 import { CellarCellComponent } from '../components/cellar-cell/cellar-cell.component';
 import { CustomModalComponent } from '../components/custom-modal/custom-modal.component';
 import { SearchBarComponent, SearchableItem } from '../components/search-bar/search-bar.component';
 import { WineSheetModalComponent } from '../components/wine-sheet-modal/wine-sheet-modal.component';
 import { createWineForm, emptyWineFormValue, wineDetailsFromForm } from '../core/forms/wine-form';
+import { CatalogueScope } from '../core/models/catalogue-wine.model';
 import { CaveSlot, CellPlacement, UserWine } from '../core/models/wine.model';
 import { AuthService } from '../core/services/auth.service';
+import { CatalogueService } from '../core/services/catalogue.service';
 import { CaveService } from '../core/services/cave.service';
 import { ToastService } from '../core/services/toast.service';
 import { DishFamily, dishFamilyLabelKey, dishLabelKey, findDish, isDishFamily } from '../core/types/DishFamily';
@@ -60,6 +64,9 @@ export class CavePage implements OnInit {
   private readonly navCtrl = inject(NavController);
 
   readonly WINE_TYPE_CONFIG = WINE_TYPE_CONFIG;
+  readonly catalogueEnabled = environment.features.catalogue;
+  /** Vrai seulement quand le catalogue commun est chargé et vide (pendant le chargement, le bouton reste actif). */
+  readonly catalogueEmpty$ = inject(CatalogueService).communityWines$.pipe(map((wines) => wines.length === 0));
 
   /** Repérage d'une bouteille pour un accord mets-vin (`cave?highlight=r-c&wine=…&family=…&dish=…`). */
   highlight: { placement: CellPlacement; wineId: string; family: DishFamily | null; dishId: string | null } | null = null;
@@ -79,6 +86,12 @@ export class CavePage implements OnInit {
   wine: UserWine | null = null;
   coords: CellPlacement | null = null;
   newWineCoords: CellPlacement | null = null;
+
+  /** Choix de la source (Catalogue / Mes fiches) après un appui sur une case vide. */
+  isAddChoiceOpen = false;
+  choiceCoords: CellPlacement | null = null;
+  /** Navigation à lancer une fois la modale de choix réellement fermée (sinon son fond reste bloquant). */
+  private pendingNavigation: (() => Promise<boolean>) | null = null;
 
   searchableItems: SearchableItem[] = [];
   matchedIds = new Set<string>();
@@ -168,8 +181,39 @@ export class CavePage implements OnInit {
       this.coords = { row: slot.row, col: slot.col };
       this.isSheetOpen = true;
     } else {
-      this.openAddWineSheet(slot.row, slot.col);
+      this.onEmptyCellTap(slot);
     }
+  }
+
+  isChoiceSlot(slot: CaveSlot): boolean {
+    const target = this.choiceCoords;
+    return !!target && slot.row === target.row && slot.col === target.col;
+  }
+
+  goToCatalogue(scope: CatalogueScope): void {
+    const coords = this.choiceCoords;
+    if (!coords) return;
+    this.pendingNavigation = () =>
+      this.router.navigate(['/catalogue'], { queryParams: { scope, slot: formatPlacement(coords), from: 'cave' } });
+    this.isAddChoiceOpen = false; // la navigation part dans closeAddChoice()
+  }
+
+  closeAddChoice(): void {
+    this.isAddChoiceOpen = false;
+    this.choiceCoords = null;
+    const go = this.pendingNavigation;
+    this.pendingNavigation = null;
+    void go?.();
+  }
+
+  private onEmptyCellTap(slot: CaveSlot): void {
+    if (this.highlight) return; // repérage d'un accord : on n'ajoute rien
+    if (!this.catalogueEnabled) {
+      this.openAddWineSheet(slot.row, slot.col);
+      return;
+    }
+    this.choiceCoords = { row: slot.row, col: slot.col };
+    this.isAddChoiceOpen = true;
   }
 
   formatCoords(slot: CaveSlot): string {

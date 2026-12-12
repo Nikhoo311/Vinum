@@ -183,7 +183,15 @@
       "NO_RESULTS": "No results for “{{query}}”",
       "BOTTLES_FOUND": "{count, plural, =0 {0 bottles found} =1 {1 bottle found} other {{{count}} bottles found}}"
     },
-    "WINE_NOT_FOUND": "This wine is no longer in your cellar."
+    "WINE_NOT_FOUND": "This wine is no longer in your cellar.",
+    "ADD_CHOICE": {
+      "TITLE": "Add a bottle",
+      "CATALOGUE": "Catalogue",
+      "CATALOGUE_HINT": "Choose from the community's wines.",
+      "CATALOGUE_EMPTY": "No wines published yet.",
+      "PERSONAL": "My wine cards",
+      "PERSONAL_HINT": "Choose from the wines you have saved."
+    }
   },
   "COMMON": {
     "BOTTLES_SHORT": "btl",
@@ -520,7 +528,14 @@
       "MODERATION_ERROR": "Unable to process this suggestion. It may have already been reviewed.",
       "PUBLISH_FORM_INVALID": "Correct these fields before publishing: {{fields}}."
     },
-    "WISHLIST_SAVE_ERROR": "Unable to save the wishlist on this device."
+    "WISHLIST_SAVE_ERROR": "Unable to save the wishlist on this device.",
+    "ADD_CLOSE": {
+      "TITLE": "Discard adding to cellar?",
+      "MESSAGE": "Your changes to “{{name}}” will be lost.",
+      "CONTINUE": "Keep editing",
+      "DISCARD": "Discard"
+    },
+    "SLOT_TAKEN": "Slot {{slot}} was just filled: {{next}} is suggested instead."
   },
   "STAR_WINE": {
     "TITLE": "Star wine calculation",

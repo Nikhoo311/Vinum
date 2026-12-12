@@ -31,6 +31,7 @@
                   <app-cellar-cell
                     [positionLabel]="formatCoords(slot)"
                     [highlighted]="isHighlighted(slot)"
+                    [selected]="isChoiceSlot(slot)"
                     [dimmed]="isDimmed(slot)"
                     [wineType]="slot.wine?.type ?? null"
                     [wineName]="slot.wine?.name ?? null"
@@ -64,7 +65,7 @@
                     </div>
                   </ion-item>
                 } @else {
-                  <ion-item [button]="true" (click)="onCellTap(slot)" class="wine-empty">
+                  <ion-item [button]="true" (click)="onCellTap(slot)" class="wine-empty" [class.wine-empty--selected]="isChoiceSlot(slot)">
                     <span class="wine-empty-loc">{{ formatCoords(slot) }}</span>
                     {{ 'CAVE.EMPTY_LOCATION' | transloco }}
                     <ion-icon slot="end" name="add-circle-outline" aria-hidden="true"></ion-icon>
@@ -113,6 +114,40 @@
       </ion-button>
     </div>
   </app-custom-modal>
+
+  @if (catalogueEnabled) {
+    @let catalogueEmpty = catalogueEmpty$ | async;
+    <app-custom-modal
+      [isOpen]="isAddChoiceOpen"
+      [initialBreakpoint]="0.4"
+      [breakpoints]="[0, 0.4]"
+      [footerHasBackground]="false"
+      (didDismiss)="closeAddChoice()">
+      <header class="add-choice-header">
+        <h2>{{ 'CAVE.ADD_CHOICE.TITLE' | transloco }}</h2>
+      </header>
+
+      <button type="button" class="add-choice" [disabled]="catalogueEmpty" (click)="goToCatalogue('community')">
+        <span class="add-choice__icon"><ion-icon name="book-outline" aria-hidden="true"></ion-icon></span>
+        <span class="add-choice__text">
+          <span class="add-choice__title">{{ 'CAVE.ADD_CHOICE.CATALOGUE' | transloco }}</span>
+          <span class="add-choice__hint">{{ (catalogueEmpty ? 'CAVE.ADD_CHOICE.CATALOGUE_EMPTY' : 'CAVE.ADD_CHOICE.CATALOGUE_HINT') | transloco }}</span>
+        </span>
+        @if (!catalogueEmpty) {
+          <ion-icon class="add-choice__chevron" name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+        }
+      </button>
+
+      <button type="button" class="add-choice add-choice--outline" (click)="goToCatalogue('personal')">
+        <span class="add-choice__icon"><ion-icon name="create-outline" aria-hidden="true"></ion-icon></span>
+        <span class="add-choice__text">
+          <span class="add-choice__title">{{ 'CAVE.ADD_CHOICE.PERSONAL' | transloco }}</span>
+          <span class="add-choice__hint">{{ 'CAVE.ADD_CHOICE.PERSONAL_HINT' | transloco }}</span>
+        </span>
+        <ion-icon class="add-choice__chevron" name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </app-custom-modal>
+  }
 
   <!-- Accord mets-vin : fiche du vin repéré, avec « Sortir la bouteille » / « Choisir une autre bouteille ». -->
   <app-wine-sheet-modal

@@ -30,6 +30,8 @@ export class CustomModalComponent {
   @Input() background: string | null = null;
   @Input() footerHasBackground = true;
   @Input() showCloseButton = true;
+  /** Garde de fermeture : `true` (défaut) ferme toujours ; une fonction peut refuser. */
+  @Input() canDismiss: boolean | (() => Promise<boolean>) = true;
   @Output() didDismiss = new EventEmitter<void>();
 
   dismiss(): void {

@@ -183,7 +183,15 @@
       "NO_RESULTS": "Sin resultados para «{{query}}»",
       "BOTTLES_FOUND": "{count, plural, =0 {0 botellas encontradas} =1 {1 botella encontrada} other {{{count}} botellas encontradas}}"
     },
-    "WINE_NOT_FOUND": "Este vino ya no está en tu bodega."
+    "WINE_NOT_FOUND": "Este vino ya no está en tu bodega.",
+    "ADD_CHOICE": {
+      "TITLE": "Añadir una botella",
+      "CATALOGUE": "Catálogo",
+      "CATALOGUE_HINT": "Elegir entre los vinos de la comunidad.",
+      "CATALOGUE_EMPTY": "Aún no hay vinos publicados.",
+      "PERSONAL": "Mis fichas",
+      "PERSONAL_HINT": "Elegir entre los vinos guardados."
+    }
   },
   "COMMON": {
     "BOTTLES_SHORT": "bot.",
@@ -520,7 +528,14 @@
       "MODERATION_ERROR": "No se ha podido procesar la propuesta. Puede que ya se haya revisado.",
       "PUBLISH_FORM_INVALID": "Corrija estos campos antes de publicar: {{fields}}."
     },
-    "WISHLIST_SAVE_ERROR": "No se ha podido guardar la lista de deseos en este dispositivo."
+    "WISHLIST_SAVE_ERROR": "No se ha podido guardar la lista de deseos en este dispositivo.",
+    "ADD_CLOSE": {
+      "TITLE": "¿Salir sin poner en bodega?",
+      "MESSAGE": "Se perderán los cambios en «{{name}}».",
+      "CONTINUE": "Continuar",
+      "DISCARD": "Salir"
+    },
+    "SLOT_TAKEN": "El hueco {{slot}} acaba de ocuparse: se propone {{next}}."
   },
   "STAR_WINE": {
     "TITLE": "Cálculo del vino estrella",

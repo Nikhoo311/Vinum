@@ -131,7 +131,14 @@
       "MODERATION_ERROR": "Impossible de traiter cette proposition. Elle a peut-être déjà été modérée.",
       "PUBLISH_FORM_INVALID": "Corrigez ces champs avant de publier : {{fields}}."
     },
-    "WISHLIST_SAVE_ERROR": "Impossible de sauvegarder la liste de souhaits sur cet appareil."
+    "WISHLIST_SAVE_ERROR": "Impossible de sauvegarder la liste de souhaits sur cet appareil.",
+    "ADD_CLOSE": {
+      "TITLE": "Abandonner la mise en cave ?",
+      "MESSAGE": "Vos modifications pour « {{name}} » seront perdues.",
+      "CONTINUE": "Continuer",
+      "DISCARD": "Abandonner"
+    },
+    "SLOT_TAKEN": "La case {{slot}} vient d'être occupée : {{next}} est proposée à la place."
   },
   "APP_TITLE": "Vinum",
   "APP_SLOGAN": "Votre cave à portée de main",
@@ -317,7 +324,15 @@
       "NO_RESULTS": "Aucun résultat pour « {{query}} »",
       "BOTTLES_FOUND": "{count, plural, =0 {0 bouteille trouvée} =1 {1 bouteille trouvée} other {{{count}} bouteilles trouvées}}"
     },
-    "WINE_NOT_FOUND": "Ce vin n'est plus dans votre cave."
+    "WINE_NOT_FOUND": "Ce vin n'est plus dans votre cave.",
+    "ADD_CHOICE": {
+      "TITLE": "Ajouter une bouteille",
+      "CATALOGUE": "Catalogue",
+      "CATALOGUE_HINT": "Choisir parmi les vins de la communauté.",
+      "CATALOGUE_EMPTY": "Aucun vin publié pour l'instant.",
+      "PERSONAL": "Mes fiches perso",
+      "PERSONAL_HINT": "Choisir parmi les vins que vous avez enregistrés."
+    }
   },
   "COMMON": {
     "BOTTLES_SHORT": "btl",

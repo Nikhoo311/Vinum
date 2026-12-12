@@ -4,8 +4,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Modifié
+
+- **Thème clair adouci** : fond, cartes et bordures un ton plus bas, texte secondaire légèrement foncé pour garder le contraste (`theme/variables.scss`).
+
 ### Ajouté
 
+- **Ajout depuis une case vide de la cave** : une feuille propose **Catalogue** ou **Mes fiches perso**, puis la mise en cave démarre sur la case touchée et ramène à la cave. `pickFirstSlot` + 4 tests.
+- **Confirmation à la fermeture de « Mettre en cave »** : « Abandonner la mise en cave ? » si la saisie a été modifiée (`canDismiss` sur `app-custom-modal`).
 - **Vins à leur apogée dans la carte « À noter » du Dashboard** : un vin apparaît le jour de son alerte de maturité (jour et mois d'ajout, dans l'année d'apogée) et pendant 30 jours ; « Voir » ouvre sa fiche dans la cave (`/cave?open=<id>`) et le retire de la carte (mémorisé sur l'appareil). Un appui sur la notification d'apogée ouvre aussi la fiche. `maturedWines`, `maturityKey` + 3 tests.
 - **« Plus tard » sur la notation d'une dégustation** : la carte « À noter » disparaît et la notification déjà affichée est retirée ; un rappel est programmé sur le téléphone ce soir à 20 h (demain à 20 h s'il reste moins d'une heure), puis la carte revient. Nouveau champ `remindAt` sur `users/{uid}/tastings` (`snoozeUntil`, `isSnoozed` + 4 tests). Règles Firestore à redéployer.
 - **Accords mets-vins structurés dans le formulaire du vin** : le champ texte est remplacé par une grille des 9 familles de plats (mêmes icônes que l'écran d'accords), pré-cochées selon le type tant que l'utilisateur n'a pas composé sa sélection, plus un champ « Précisions » facultatif. Nouveau champ `pairingFamilies` sur les fiches de cave, du catalogue et les propositions (modération comprise) ; le calcul d'accord s'en sert en priorité, la fiche vin affiche ces familles. Les anciennes fiches sont converties à la lecture depuis leur texte, et les accords par défaut d'un type ne sont plus repris en précisions. Règles Firestore à redéployer.

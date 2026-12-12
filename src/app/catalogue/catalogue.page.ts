@@ -2,9 +2,9 @@ import { Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core'
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AlertController, InfiniteScrollCustomEvent, IonContent, IonicModule } from '@ionic/angular';
+import { AlertController, InfiniteScrollCustomEvent, IonContent, IonicModule, NavController } from '@ionic/angular';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
-import { Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { combineLatest } from 'rxjs';
 
 import { AddWineFormComponent } from '../components/add-wine-form/add-wine-form.component';
@@ -35,6 +35,7 @@ import {
   countActiveFilters,
   filterCatalogue,
   listRegions,
+  pickFirstSlot,
   pickWishlisted,
   withCellarFlag,
   wishlistTotal,
@@ -90,6 +91,8 @@ export class CataloguePage implements OnInit {
   private readonly alertController = inject(AlertController);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly navCtrl = inject(NavController);
   private readonly destroyRef = inject(DestroyRef);
 
   @ViewChild(IonContent) private content?: IonContent;
@@ -139,6 +142,13 @@ export class CataloguePage implements OnInit {
   private userId = '';
   private caveWines: UserWine[] = [];
   private seenProposalUpdates = new Set<string>();
+  /** Case touchée dans la cave (`?slot=B3`), proposée comme premier emplacement. */
+  private requestedSlot: string | null = null;
+  /** Arrivé depuis la cave (`?from=cave`) : on y retourne après la mise en cave. */
+  private returnToCave = false;
+  private leaveForCave = false;
+  private allowAddClose = false;
+  private pendingCloseConfirm: Promise<boolean> | null = null;
 
   ngOnInit(): void {
     combineLatest([
@@ -169,10 +179,18 @@ export class CataloguePage implements OnInit {
     // S'abonner aux changements des controls de filtre
     this.regionControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
     this.sortControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
+
+    // La page est un onglet conservé : les paramètres peuvent arriver bien après `ngOnInit`.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => this.applyParams(params));
   }
 
   ionViewWillEnter(): void {
     this.loadSeenProposalUpdates();
+  }
+
+  ionViewWillLeave(): void {
+    this.requestedSlot = null;
+    this.returnToCave = false;
   }
 
   // ── Libellés et listes pour le gabarit ────────────────────
@@ -335,7 +353,11 @@ export class CataloguePage implements OnInit {
     this.wishlistOpen = false;
 
     this.freeSlots = this.catalogueService.freeSlots;
-    this.slotControl.setValue(this.freeSlots[0]?.label ?? '');
+    const firstSlot = pickFirstSlot(this.freeSlots, this.requestedSlot);
+    this.slotControl.setValue(firstSlot.label);
+    if (firstSlot.taken && firstSlot.label) {
+      void this.toast.warning(this.transloco.translate('CATALOGUE.SLOT_TAKEN', { slot: this.requestedSlot, next: firstSlot.label }));
+    }
 
     // Familles de la fiche (sinon celles du type) ; patchées après `type`, qui pré-coche celles du type.
     const pairingFamilies = wine.pairingFamilies?.length ? wine.pairingFamilies : defaultPairingFamilies(wine.type);
@@ -361,6 +383,10 @@ export class CataloguePage implements OnInit {
       Validators.max(Math.max(1, this.freeSlots.length)),
     ]);
     this.wineForm.controls.quantity.updateValueAndValidity();
+    // Seules les modifications de l'utilisateur doivent déclencher la confirmation de fermeture.
+    this.wineForm.markAsPristine();
+    this.slotControl.markAsPristine();
+    this.allowAddClose = false;
     this.addWine = wine;
     this.addModalOpen = true;
   }
@@ -383,7 +409,12 @@ export class CataloguePage implements OnInit {
         this.personalWines.some((item) => item.id === wine.id)
       );
       if (this.wishlist.delete(wine.id)) this.persistWishlist();
-      this.closeAddModal();
+      // Le retour à la cave part dans closeAddModal(), une fois la modale réellement fermée.
+      this.leaveForCave = this.returnToCave;
+      this.returnToCave = false;
+      this.requestedSlot = null;
+      this.allowAddClose = true;
+      this.addModalOpen = false;
       this.refresh();
       void this.toast.success(this.transloco.translate('CATALOGUE.ADD_SUCCESS'));
     } catch (error) {
@@ -394,9 +425,24 @@ export class CataloguePage implements OnInit {
     }
   }
 
+  /** Garde de la modale « Mettre en cave » : confirme avant d'abandonner une saisie modifiée. */
+  readonly confirmAddClose = (): Promise<boolean> => {
+    if (this.allowAddClose) return Promise.resolve(true);
+    if (this.saving) return Promise.resolve(false);
+    if (!this.wineForm.dirty && !this.slotControl.dirty) return Promise.resolve(true);
+    // Deux appuis rapprochés ne doivent pas empiler deux alertes.
+    this.pendingCloseConfirm ??= this.askDiscardAdd().finally(() => (this.pendingCloseConfirm = null));
+    return this.pendingCloseConfirm;
+  };
+
   closeAddModal(): void {
     this.addModalOpen = false;
     this.addWine = null;
+    // La garde reste levée : Ionic peut encore l'interroger après la fermeture. openAdd() la réarme.
+    if (this.leaveForCave) {
+      this.leaveForCave = false;
+      void this.navCtrl.navigateBack('/cave');
+    }
   }
 
   // ── Fiches personnelles et propositions ───────────────────
@@ -488,6 +534,43 @@ export class CataloguePage implements OnInit {
   }
 
   // ── Internes ──────────────────────────────────────────────
+
+  /** Applique `?scope=&slot=&from=` puis les retire de l'adresse pour ne pas les rejouer. */
+  private applyParams(params: ParamMap): void {
+    const scope = params.get('scope');
+    const slot = params.get('slot');
+    const from = params.get('from');
+    if (scope === null && slot === null && from === null) return;
+
+    if (scope === 'community' || scope === 'personal') {
+      this.setScope(scope);
+      void this.content?.scrollToTop(0);
+    }
+    this.requestedSlot = slot && /^[A-Z]+[1-9]\d*$/.test(slot) ? slot : null;
+    this.returnToCave = from === 'cave';
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+  }
+
+  private async askDiscardAdd(): Promise<boolean> {
+    const alert = await this.alertController.create({
+      cssClass: 'discard-add-alert',
+      mode: 'ios',
+      header: this.transloco.translate('CATALOGUE.ADD_CLOSE.TITLE'),
+      message: this.transloco.translate('CATALOGUE.ADD_CLOSE.MESSAGE', {
+        name: this.wineForm.controls.name.value?.trim() || (this.addWine?.name ?? ''),
+      }),
+      buttons: [
+        { text: this.transloco.translate('CATALOGUE.ADD_CLOSE.CONTINUE'), role: 'cancel' },
+        { text: this.transloco.translate('CATALOGUE.ADD_CLOSE.DISCARD'), role: 'destructive' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    const discard = role === 'destructive';
+    // Ionic repasse par la garde pendant la fermeture : elle ne doit pas redemander.
+    if (discard) this.allowAddClose = true;
+    return discard;
+  }
 
   openMyProposals(): void {
     void this.router.navigate(['/catalogue/my-proposals']);

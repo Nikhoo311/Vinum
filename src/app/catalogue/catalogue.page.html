@@ -268,7 +268,7 @@
 </app-wine-sheet-modal>
 
 <!-- Mise en cave -->
-<app-custom-modal [isOpen]="addModalOpen" [initialBreakpoint]="0.95" [breakpoints]="[0, 0.95]" [footerHasBackground]="true" (didDismiss)="closeAddModal()">
+<app-custom-modal [isOpen]="addModalOpen" [initialBreakpoint]="0.95" [breakpoints]="[0, 0.95]" [footerHasBackground]="true" [canDismiss]="confirmAddClose" (didDismiss)="closeAddModal()">
   <header class="modal-header"><h2>{{ 'CATALOGUE.ADD_TO_CELLAR' | transloco }}</h2></header>
   @if (addWine) {
     @if (freeSlots.length) {

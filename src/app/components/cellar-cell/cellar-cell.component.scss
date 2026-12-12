@@ -73,6 +73,23 @@
   font-weight: 600;
 }
 
+.cellar-cell--selected {
+  border: 2.5px solid var(--mc-wine-red);
+  background: color-mix(in srgb, var(--mc-wine-red) 8%, transparent);
+
+  .cellar-cell__add {
+    color: var(--mc-wine-red);
+  }
+}
+
+:host-context(body.dark) .cellar-cell--selected {
+  border-color: #e7a9b4;
+
+  .cellar-cell__add {
+    color: #e7a9b4;
+  }
+}
+
 // Mode sombre : le libellé de position reprend la couleur de contraste (auparavant fixée en ligne par composant).
 :host-context(body.dark) .cellar-cell__pos {
   color: var(--ion-color-secondary-contrast);

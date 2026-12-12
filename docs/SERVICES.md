@@ -135,7 +135,7 @@ Fonctions exportées principales — toutes sans effet de bord :
 - **error.util** : `AppError`, `ERROR_KEYS`, `toErrorKey(error, fallback?)`, `errorCodeOf(error)`, `isUserCancellation(error)`.
 - **maturity.util** : `maturityDate(addedAt, peakYear)`, `planMaturityNotifications(wines, now)`, `notificationIdFor(wineId)`.
 - **star-wine.util** : `STAR_WINE_CRITERIA`, `STAR_WINE_GROUPS`, `isStarWineCriterion`, `rankStarWines(wines, criterion)`, `resolveStarWine(wines, criterion)`.
-- **catalogue.util** : `filterCatalogue(wines, criteria, wishlist, cave)`, `countBottles`, `withCellarFlag`, `listRegions`, `listFreeSlots`, `pickWishlisted`, `wishlistTotal`, `countActiveFilters`, `toCatalogueWine`.
+- **catalogue.util** : `filterCatalogue(wines, criteria, wishlist, cave)`, `countBottles`, `withCellarFlag`, `listRegions`, `listFreeSlots`, `pickFirstSlot`, `pickWishlisted`, `wishlistTotal`, `countActiveFilters`, `toCatalogueWine`.
 - **search.util** : `normalizeSearchText`, `searchItems(items, query)` — chaque mot de la requête doit être trouvé (ET logique).
 - **pairing.util** : `scorePairing(wine, request, context)`, `rankPairings(wines, request, context)` (vins au-dessus de `MATCH_THRESHOLD`, sinon le plus proche), `countMatches`, `rankCatalogueIdeas`, `familiesForWineType(type)`, `shortcutFamilies(favorite)`, `searchDishes`, `maturityStatus`, `latestVerdict`. Voir [Accord mets-vin](#pairingservice).
 

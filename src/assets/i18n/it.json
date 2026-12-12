@@ -183,7 +183,15 @@
       "NO_RESULTS": "Nessun risultato per «{{query}}»",
       "BOTTLES_FOUND": "{count, plural, =0 {0 bottiglie trovate} =1 {1 bottiglia trovata} other {{{count}} bottiglie trovate}}"
     },
-    "WINE_NOT_FOUND": "Questo vino non è più nella tua cantina."
+    "WINE_NOT_FOUND": "Questo vino non è più nella tua cantina.",
+    "ADD_CHOICE": {
+      "TITLE": "Aggiungi una bottiglia",
+      "CATALOGUE": "Catalogo",
+      "CATALOGUE_HINT": "Scegli tra i vini della community.",
+      "CATALOGUE_EMPTY": "Nessun vino pubblicato per ora.",
+      "PERSONAL": "Le mie schede",
+      "PERSONAL_HINT": "Scegli tra i vini che hai salvato."
+    }
   },
   "COMMON": {
     "BOTTLES_SHORT": "bott.",
@@ -520,7 +528,14 @@
       "MODERATION_ERROR": "Impossibile elaborare la proposta. Potrebbe essere già stata moderata.",
       "PUBLISH_FORM_INVALID": "Correggi questi campi prima di pubblicare: {{fields}}."
     },
-    "WISHLIST_SAVE_ERROR": "Impossibile salvare la lista dei desideri su questo dispositivo."
+    "WISHLIST_SAVE_ERROR": "Impossibile salvare la lista dei desideri su questo dispositivo.",
+    "ADD_CLOSE": {
+      "TITLE": "Uscire senza mettere in cantina?",
+      "MESSAGE": "Le modifiche a «{{name}}» andranno perse.",
+      "CONTINUE": "Continua",
+      "DISCARD": "Esci"
+    },
+    "SLOT_TAKEN": "Il posto {{slot}} è appena stato occupato: proponiamo {{next}}."
   },
   "STAR_WINE": {
     "TITLE": "Calcolo del vino stella",

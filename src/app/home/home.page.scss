@@ -332,25 +332,22 @@ ion-grid {
   flex-direction: column;
   gap: 0.75rem;
 
-  // Halo de découverte, tant que l'utilisateur n'a pas touché la carte ; ensuite, style bento normal.
-  &--new {
-    border-color: color-mix(in srgb, var(--ion-color-primary) 40%, var(--mc-border));
-    background: linear-gradient(160deg, color-mix(in srgb, var(--ion-color-primary) 22%, var(--mc-bg-card)) 0%, var(--mc-bg-card) 65%);
-  }
-
   &__head {
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
 
+  // Seule marque de nouveauté, au même style que le badge « Nouveau » des Réglages.
   &__new {
-    padding: 0.25rem 0.625rem;
+    padding: 0.1rem 0.5rem;
     border-radius: var(--mc-radius-pill);
-    background: var(--ion-color-primary);
-    color: var(--ion-color-primary-contrast);
-    font-size: 0.7rem;
+    background: color-mix(in srgb, var(--ion-color-primary) 22%, transparent);
+    color: var(--ion-color-primary);
+    font-size: 0.6rem;
     font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 
   &__title {
